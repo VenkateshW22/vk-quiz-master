@@ -14,6 +14,7 @@
       <a class="brand" href="/dashboard"><span class="brand-mark">Q</span><span>QuizPresenter.</span></a>
       <nav class="nav-links" aria-label="Presenter">
         <span class="badge gold" id="presenter-timer">⏱️ <span id="timer-val">--</span>s</span>
+        <span class="badge" id="participants-badge" aria-live="polite">👥 0</span>
         <span class="badge" id="answered-badge" aria-live="polite">Answered: 0/0</span>
         <a class="nav-pill" href="/leaderboard" target="_blank" rel="noopener">Leaderboard</a>
         <a class="nav-pill" href="/dashboard">Lobby</a>
@@ -100,7 +101,7 @@
       </section>
 
       <section class="panel-card">
-        <h2 class="title-lg">PARTICIPANT STATUS</h2>
+        <h2 class="title-lg">PARTICIPANT STATUS <span class="badge gold" id="p-status-count" style="margin-left: 8px; vertical-align: middle;">0 participants</span></h2>
         <div class="players-grid" id="p-players-grid"></div>
       </section>
     </main>
@@ -125,6 +126,7 @@
 
     const timerBadge = document.getElementById('presenter-timer');
     const timerVal = document.getElementById('timer-val');
+    const participantsBadge = document.getElementById('participants-badge');
     const answeredBadge = document.getElementById('answered-badge');
     const answeredCountBadge = document.getElementById('p-answered-count');
     const allAnsweredBanner = document.getElementById('all-answered-banner');
@@ -381,6 +383,9 @@
       gameActive = Boolean(state.isActive);
       const total = Number(state.totalPlayers) || 0;
       const answered = Number(state.answeredCount) || 0;
+      if (participantsBadge) participantsBadge.textContent = `👥 ${total}`;
+      const statusCount = document.getElementById('p-status-count');
+      if (statusCount) statusCount.textContent = `${total} participant${total === 1 ? '' : 's'}`;
       answeredBadge.textContent = `Answered: ${answered}/${total}`;
       answeredCountBadge.textContent = `${answered} / ${total} Answered`;
 
