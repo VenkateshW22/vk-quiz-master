@@ -9,7 +9,7 @@
   <script src="/theme.js" defer></script>
 </head>
 <body>
-  <div class="page-shell">
+  <div class="page-shell presenter-shell">
     <header class="topbar">
       <a class="brand" href="/dashboard"><span class="brand-mark">Q</span><span>QuizPresenter.</span></a>
       <nav class="nav-links" aria-label="Presenter">
@@ -46,15 +46,15 @@
       </section>
 
       <!-- Clean Projected Question View -->
-      <section class="panel-card hidden" id="p-question-card" style="padding: clamp(26px, 4vw, 42px);">
+      <section class="panel-card presenter-question-card hidden" id="p-question-card">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap;">
-          <span class="bento-tag" id="p-quiz-title" style="margin: 0;">QUIZ</span>
-          <span class="badge gold" id="p-progress">1 / 1</span>
+          <span class="bento-tag" id="p-quiz-title" style="margin: 0; font-size: 0.85rem;">QUIZ</span>
+          <span class="badge gold" id="p-progress" style="font-size: 0.95rem; padding: 8px 14px;">1 / 1</span>
         </div>
 
-        <h2 class="question-text" id="p-question-text" style="font-size: clamp(1.5rem, 3.6vw, 2.25rem); margin-bottom: 28px;">Loading question...</h2>
+        <h2 class="question-text" id="p-question-text">Loading question...</h2>
 
-        <div class="options-grid" id="p-options-grid" style="gap: 16px;"></div>
+        <div class="options-grid" id="p-options-grid"></div>
 
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 28px; padding-top: 18px; border-top: 1.5px solid var(--border-subtle);">
           <span class="badge green" id="p-answered-count">0 / 0 Answered</span>
@@ -406,8 +406,6 @@
         const div = document.createElement('div');
         div.className = `option-btn opt-color-${idx % 4}`;
         div.style.cursor = 'default';
-        div.style.minHeight = '76px';
-        div.style.fontSize = '1.1rem';
         const key = document.createElement('span');
         key.className = 'option-key';
         key.textContent = OPTION_KEYS[idx];

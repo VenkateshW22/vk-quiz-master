@@ -1305,6 +1305,65 @@ body.light-theme .slot-box {
   animation: confettiFall 2.2s linear forwards;
 }
 
+/* Auditorium / Fullscreen Presenter Sizing */
+.presenter-shell {
+  width: min(100%, 1600px);
+  padding: 0 28px 28px;
+}
+
+.presenter-question-card {
+  min-height: calc(100vh - 190px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(28px, 4vw, 52px) !important;
+}
+
+.presenter-question-card .question-text {
+  font-size: clamp(2rem, 4.3vw, 3.25rem);
+  line-height: 1.22;
+  margin-bottom: 32px;
+}
+
+.presenter-question-card .options-grid {
+  gap: 20px;
+  flex: 1;
+  align-items: stretch;
+}
+
+.presenter-question-card .option-btn {
+  min-height: 132px;
+  padding: 24px 28px;
+  font-size: clamp(1.25rem, 2.1vw, 1.65rem);
+  gap: 18px;
+}
+
+.presenter-question-card .option-key {
+  width: 58px;
+  height: 58px;
+  font-size: 2.2rem;
+  border-width: 3px;
+}
+
+@media (max-width: 640px) {
+  .presenter-shell {
+    padding: 0 12px 24px;
+  }
+  .presenter-question-card {
+    min-height: auto;
+  }
+  .presenter-question-card .option-btn {
+    min-height: 76px;
+    padding: 16px 18px;
+    font-size: 1.05rem;
+  }
+  .presenter-question-card .option-key {
+    width: 42px;
+    height: 42px;
+    font-size: 1.5rem;
+  }
+}
+
 .hidden {
   display: none !important;
 }
