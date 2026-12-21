@@ -42,6 +42,9 @@
             <input type="checkbox" id="toggle-option-text-p" checked> Option Text
           </label>
           <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-question-text-p" checked> Question Text
+          </label>
+          <label class="badge" style="cursor: pointer;">
             <input type="checkbox" id="toggle-host-controlled-p" checked> Host-Controlled
           </label>
           <label class="badge" style="cursor: pointer;">
@@ -425,6 +428,7 @@
       const lateToggle = document.getElementById('toggle-late-join');
       const answersToggle = document.getElementById('toggle-show-answers-p');
       const optTextToggle = document.getElementById('toggle-option-text-p');
+      const qTextToggle = document.getElementById('toggle-question-text-p');
       const hostCtrlToggle = document.getElementById('toggle-host-controlled-p');
       const autoAdvToggle = document.getElementById('toggle-auto-advance-p');
       const replayToggle = document.getElementById('toggle-allow-replay-p');
@@ -432,6 +436,7 @@
       if (typeof state.allowLateJoin === 'boolean' && lateToggle) lateToggle.checked = state.allowLateJoin;
       if (typeof state.showCorrectAnswers === 'boolean' && answersToggle) answersToggle.checked = state.showCorrectAnswers;
       if (typeof state.showOptionText === 'boolean' && optTextToggle) optTextToggle.checked = state.showOptionText;
+      if (typeof state.showQuestionText === 'boolean' && qTextToggle) qTextToggle.checked = state.showQuestionText;
       if (typeof state.hostControlled === 'boolean' && hostCtrlToggle) hostCtrlToggle.checked = state.hostControlled;
       if (typeof state.autoAdvance === 'boolean' && autoAdvToggle) {
         autoAdvToggle.checked = state.autoAdvance;
@@ -488,6 +493,7 @@
     document.getElementById('toggle-late-join').addEventListener('change', (e) => sendSetting({ allowLateJoin: e.target.checked }));
     document.getElementById('toggle-show-answers-p').addEventListener('change', (e) => sendSetting({ showCorrectAnswers: e.target.checked }));
     document.getElementById('toggle-option-text-p').addEventListener('change', (e) => sendSetting({ showOptionText: e.target.checked }));
+    document.getElementById('toggle-question-text-p').addEventListener('change', (e) => sendSetting({ showQuestionText: e.target.checked }));
     document.getElementById('toggle-host-controlled-p').addEventListener('change', (e) => sendSetting({ hostControlled: e.target.checked }));
     document.getElementById('toggle-auto-advance-p').addEventListener('change', (e) => {
       autoAdvance = e.target.checked;

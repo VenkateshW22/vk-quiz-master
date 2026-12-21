@@ -153,6 +153,7 @@ const activeGame = {
   showCorrectAnswers: true,
   allowSelfStart: false,
   showOptionText: true,
+  showQuestionText: true,
   hostControlled: true,
   leaderboardMode: 'after_quiz', // 'after_quiz' | 'after_each' | 'off'
   autoAdvance: false,
@@ -236,6 +237,7 @@ function getLobbyState() {
     showCorrectAnswers: activeGame.showCorrectAnswers,
     allowSelfStart: activeGame.allowSelfStart,
     showOptionText: activeGame.showOptionText,
+    showQuestionText: activeGame.showQuestionText,
     hostControlled: activeGame.hostControlled,
     leaderboardMode: activeGame.leaderboardMode,
     autoAdvance: activeGame.autoAdvance,
@@ -763,6 +765,9 @@ const server = http.createServer(async (req, res) => {
       }
       if (typeof body.showOptionText === 'boolean') {
         activeGame.showOptionText = body.showOptionText;
+      }
+      if (typeof body.showQuestionText === 'boolean') {
+        activeGame.showQuestionText = body.showQuestionText;
       }
       if (typeof body.hostControlled === 'boolean') {
         activeGame.hostControlled = body.hostControlled;

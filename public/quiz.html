@@ -68,6 +68,7 @@
     const OPTION_SYMBOLS = ['▲', '◆', '●', '■'];
     const isLiveMode = new URLSearchParams(window.location.search).get('mode') === 'live';
     let showOptionText = true;
+    let showQuestionText = true;
     let hostControlled = isLiveMode;
     let allowReplay = true;
 
@@ -234,7 +235,11 @@
 
       progressBadge.textContent = `Question: ${currentIndex + 1}/${total}`;
       difficultyBadge.textContent = `Difficulty: ${quiz.difficulty || 'MEDIUM'}`;
-      questionText.textContent = q.text;
+      if (isLiveMode && !showQuestionText) {
+        questionText.textContent = `Look at the host screen for Question ${currentIndex + 1}!`;
+      } else {
+        questionText.textContent = q.text;
+      }
       feedbackBanner.className = 'feedback-banner hidden';
       optionsGrid.innerHTML = '';
 
@@ -328,7 +333,9 @@
             try {
               const state = JSON.parse(e.data);
               const prevOpt = showOptionText;
+              const prevQText = showQuestionText;
               if (typeof state.showOptionText === 'boolean') showOptionText = state.showOptionText;
+              if (typeof state.showQuestionText === 'boolean') showQuestionText = state.showQuestionText;
               if (typeof state.hostControlled === 'boolean') hostControlled = state.hostControlled;
               if (typeof state.allowReplay === 'boolean') {
                 allowReplay = state.allowReplay;
@@ -347,7 +354,7 @@
                 } else {
                   showResults();
                 }
-              } else if (prevOpt !== showOptionText && !locked && currentIndex < quiz.questions.length) {
+              } else if ((prevOpt !== showOptionText || prevQText !== showQuestionText) && !locked && currentIndex < quiz.questions.length) {
                 renderQuestion();
               }
             } catch {}
