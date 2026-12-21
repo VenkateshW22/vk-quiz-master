@@ -32,6 +32,8 @@ jobs:
             --region asia-south1 \
             --allow-unauthenticated \
             --max-instances 1 \
+            --concurrency 500 \
+            --memory 1Gi \
             --timeout 3600 \
             --port 8080 \
             --set-env-vars FIRESTORE_ENABLED=true \
