@@ -70,6 +70,7 @@
           <button type="button" class="btn btn-pink" id="btn-open-qr">📱 SHOW QR CODE</button>
           <a href="/quiz_presenter" class="btn btn-cyan">🖥️ OPEN PRESENTER</a>
           <a href="/leaderboard" class="btn">🏆 LEADERBOARD</a>
+          <button type="button" class="btn btn-red" id="btn-reset-state">🔄 RESET STATE</button>
         </div>
       </section>
 
@@ -310,6 +311,17 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isActive: !state.isActive })
       });
+    });
+
+    document.getElementById('btn-reset-state').addEventListener('click', async () => {
+      if (!window.confirm('Reset quiz state (scores, question progress, and answers)? Players will stay connected in the lobby.')) return;
+      const clearPlayers = window.confirm('Also remove all connected players from the lobby? (Cancel = keep players with 0 PTS)');
+      await fetch('/api/host/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clearPlayers })
+      });
+      showMessage(clearPlayers ? 'Quiz state and lobby players reset.' : 'Quiz state reset (players kept at 0 PTS).');
     });
 
     document.getElementById('btn-add-question').addEventListener('click', () => addQuestionCard());

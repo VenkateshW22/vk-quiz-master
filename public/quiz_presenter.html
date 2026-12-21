@@ -73,6 +73,7 @@
             ▶️ START QUIZ FOR ALL PLAYERS
           </button>
           <button type="button" class="btn btn-cyan" id="btn-open-qr-pre">📱 SHOW QR CODE</button>
+          <button type="button" class="btn" id="btn-reset-pre">🔄 RESET STATE</button>
           <a href="/dashboard" class="btn">BACK TO LOBBY</a>
         </div>
       </section>
@@ -98,6 +99,7 @@
         <div id="p-lb-list" class="lb-list"></div>
         <div class="btn-row" style="margin-top: 20px;">
           <button type="button" class="btn btn-primary" id="btn-lb-continue">NEXT QUESTION ➤</button>
+          <button type="button" class="btn btn-red hidden" id="btn-lb-reset">🔄 RESET STATE</button>
           <a href="/dashboard" class="btn hidden" id="btn-lb-done">BACK TO LOBBY</a>
         </div>
       </section>
@@ -195,6 +197,7 @@
       pLbTag.textContent = isFinal ? 'FINAL RESULTS' : `AFTER QUESTION ${qIndex + 1}`;
       pLbHeading.textContent = isFinal ? '🏆 FINAL LEADERBOARD' : 'CURRENT STANDINGS';
       btnLbContinue.classList.toggle('hidden', isFinal);
+      document.getElementById('btn-lb-reset')?.classList.toggle('hidden', !isFinal);
       btnLbDone.classList.toggle('hidden', !isFinal);
 
       pPodium.innerHTML = '';
@@ -526,6 +529,29 @@
       pQuestionCard.classList.add('hidden');
       pPrestartCard.classList.remove('hidden');
     });
+
+    async function resetQuizState() {
+      if (!window.confirm('Reset quiz state (scores, question progress, and answers)?')) return;
+      const clearPlayers = window.confirm('Also remove all connected players from the lobby? (Cancel = keep players at 0 PTS)');
+      clearAutoTimers();
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      await fetch('/api/host/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clearPlayers })
+      });
+      hasStartedUI = false;
+      showingLb = false;
+      autoAdvancing = false;
+      awaitingQuestionSync = false;
+      qIndex = 0;
+      pLbCard.classList.add('hidden');
+      pQuestionCard.classList.add('hidden');
+      pPrestartCard.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-reset-pre').addEventListener('click', resetQuizState);
+    document.getElementById('btn-lb-reset').addEventListener('click', resetQuizState);
 
     btnReveal.addEventListener('click', revealCorrect);
     btnNext.addEventListener('click', advancePastQuestion);

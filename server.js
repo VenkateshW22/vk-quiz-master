@@ -513,6 +513,25 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { correctIndex: question.correctIndex });
     }
 
+    if (method === 'POST' && pathname === '/api/host/reset') {
+      const session = getSession(req);
+      if (!session) return sendJson(res, 401, { error: 'Unauthorized' });
+      const body = await readBody(req);
+      activeGame.isActive = false;
+      activeGame.startedAt = null;
+      activeGame.currentQuestionIndex = 0;
+      activeGame.showingLeaderboard = false;
+      activeGame.answeredPlayerIds.clear();
+      activeGame.gradedAnswers.clear();
+      if (body.clearPlayers === true) {
+        players.clear();
+      } else {
+        for (const p of players.values()) p.score = 0;
+      }
+      broadcastLobby();
+      return sendJson(res, 200, { ok: true, lobby: getLobbyState() });
+    }
+
     if (method === 'POST' && pathname === '/api/host/question') {
       const session = getSession(req);
       if (!session) return sendJson(res, 401, { error: 'Unauthorized' });
