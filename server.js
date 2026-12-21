@@ -4,6 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { initStore, getCachedStore, persistStore } = require('./db');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -101,31 +102,15 @@ const DEFAULT_QUIZZES = [
 ];
 
 function ensureStore() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(STORE_PATH)) {
-    const initial = { users: [], quizzes: DEFAULT_QUIZZES, sessions: {} };
-    fs.writeFileSync(STORE_PATH, JSON.stringify(initial, null, 2), 'utf8');
-  }
+  return getCachedStore(DEFAULT_QUIZZES);
 }
 
 function readStore() {
-  ensureStore();
-  try {
-    const data = JSON.parse(fs.readFileSync(STORE_PATH, 'utf8'));
-    if (!data.sessions || typeof data.sessions !== 'object') data.sessions = {};
-    return data;
-  } catch {
-    return { users: [], quizzes: DEFAULT_QUIZZES, sessions: {} };
-  }
+  return getCachedStore(DEFAULT_QUIZZES);
 }
 
 function writeStore(store) {
-  ensureStore();
-  const tmpPath = `${STORE_PATH}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf8');
-  fs.renameSync(tmpPath, STORE_PATH);
+  persistStore(store);
 }
 
 function sanitizeQuizForPlayer(quiz) {
@@ -920,8 +905,10 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-ensureStore();
-loadSessionsFromStore();
-server.listen(PORT, () => {
-  console.log(`Quiz Master Clone running at http://localhost:${PORT}`);
-});
+(async () => {
+  await initStore(DEFAULT_QUIZZES);
+  loadSessionsFromStore();
+  server.listen(PORT, () => {
+    console.log(`Quiz Master Clone running at http://localhost:${PORT}`);
+  });
+})();

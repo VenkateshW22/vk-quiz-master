@@ -1,7 +1,7 @@
 {
   "name": "quiz-master-clone",
   "version": "1.0.0",
-  "description": "Real-time multiplayer quiz app with zero external dependencies",
+  "description": "Real-time multiplayer quiz app with Firestore persistence and local JSON fallback",
   "private": true,
   "main": "server.js",
   "engines": {
@@ -9,5 +9,8 @@
   },
   "scripts": {
     "start": "node server.js"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^7.11.0"
   }
 }
