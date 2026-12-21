@@ -58,6 +58,14 @@
           <label class="badge" style="cursor: pointer;">
             <input type="checkbox" id="toggle-allow-replay-dash" checked> Allow Play Again (Attempts)
           </label>
+          <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-custom-name-dash"> Allow Custom Names
+          </label>
+          <label class="badge" style="gap: 8px;">
+            Join PIN:
+            <input id="input-join-pin-dash" type="text" maxlength="12" placeholder="Optional" style="width: 96px; background: var(--surface-alt); color: var(--ink); border: 1px solid var(--border-subtle); font-weight: 800; font-size: 0.78rem; padding: 2px 6px; text-transform: uppercase;">
+            <button type="button" id="btn-save-pin-dash" style="background: var(--accent); color: #fff; border: none; font-weight: 800; font-size: 0.72rem; padding: 3px 8px; cursor: pointer;">SET</button>
+          </label>
           <label class="badge" style="gap: 8px;">
             Leaderboard:
             <select id="select-lb-mode-dash" style="background: transparent; color: inherit; border: 1px solid var(--border-subtle); font-weight: 800; font-size: 0.75rem; padding: 2px 6px;">
@@ -128,6 +136,7 @@
         <img id="qr-img" alt="QR code to join Quiz Master" width="220" height="220" style="display: block;">
         <p id="qr-fallback" class="hidden" style="color: #111; font-weight: 700; margin: 12px 0;">QR unavailable offline — use the link below.</p>
       </div>
+      <div id="qr-pin-badge" class="badge gold hidden" style="font-size: 1.05rem; letter-spacing: 0.14em; margin: 6px auto;">PIN: ----</div>
       <p class="subtitle" id="qr-url-text" style="word-break: break-all; margin: 8px 0 14px;"></p>
       <button type="button" class="btn btn-cyan btn-block" id="btn-copy-join">📋 COPY JOIN LINK</button>
     </div>
@@ -266,6 +275,7 @@
       const tHostCtrl = document.getElementById('toggle-host-controlled-dash');
       const tAutoAdv = document.getElementById('toggle-auto-advance-dash');
       const tReplay = document.getElementById('toggle-allow-replay-dash');
+      const tCustomName = document.getElementById('toggle-custom-name-dash');
       const sLbMode = document.getElementById('select-lb-mode-dash');
       if (typeof lobby.showCorrectAnswers === 'boolean' && tAnswers) tAnswers.checked = lobby.showCorrectAnswers;
       if (typeof lobby.allowSelfStart === 'boolean' && tSelfStart) tSelfStart.checked = lobby.allowSelfStart;
@@ -275,6 +285,7 @@
       if (typeof lobby.hostControlled === 'boolean' && tHostCtrl) tHostCtrl.checked = lobby.hostControlled;
       if (typeof lobby.autoAdvance === 'boolean' && tAutoAdv) tAutoAdv.checked = lobby.autoAdvance;
       if (typeof lobby.allowReplay === 'boolean' && tReplay) tReplay.checked = lobby.allowReplay;
+      if (typeof lobby.allowCustomName === 'boolean' && tCustomName) tCustomName.checked = lobby.allowCustomName;
       if (lobby.leaderboardMode && sLbMode) sLbMode.value = lobby.leaderboardMode;
 
       const list = Array.isArray(lobby.players) ? lobby.players : [];
@@ -427,6 +438,23 @@
         body: JSON.stringify({ allowReplay: e.target.checked })
       });
     });
+    document.getElementById('toggle-custom-name-dash').addEventListener('change', (e) => {
+      fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ allowCustomName: e.target.checked })
+      });
+    });
+    document.getElementById('btn-save-pin-dash').addEventListener('click', async () => {
+      const val = document.getElementById('input-join-pin-dash').value.trim().toUpperCase();
+      await fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ joinPin: val })
+      });
+      currentHostPin = val;
+      showMessage(val ? `Join PIN set to ${val}` : 'Join PIN cleared.');
+    });
     document.getElementById('select-lb-mode-dash').addEventListener('change', (e) => {
       fetch('/api/host/status', {
         method: 'POST',
@@ -442,11 +470,27 @@
     const qrUrlText = document.getElementById('qr-url-text');
     const joinUrl = `${window.location.origin}/join`;
 
+    let currentHostPin = '';
+    fetch('/api/host/settings')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => {
+        if (!s) return;
+        currentHostPin = s.joinPin || '';
+        const pinInput = document.getElementById('input-join-pin-dash');
+        if (pinInput) pinInput.value = currentHostPin;
+      })
+      .catch(() => {});
+
     document.getElementById('btn-open-qr').addEventListener('click', () => {
       qrUrlText.textContent = joinUrl;
       qrFallback.classList.add('hidden');
       qrImg.style.display = 'block';
       qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(joinUrl)}`;
+      const qrPinBadge = document.getElementById('qr-pin-badge');
+      if (qrPinBadge) {
+        qrPinBadge.textContent = `PIN: ${currentHostPin}`;
+        qrPinBadge.classList.toggle('hidden', !currentHostPin);
+      }
       qrModal.classList.remove('hidden');
     });
     qrImg.addEventListener('error', () => {

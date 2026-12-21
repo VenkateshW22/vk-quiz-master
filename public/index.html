@@ -49,11 +49,22 @@
         </div>
 
         <div class="entry-controls">
+          <div id="custom-name-wrap" class="form-group hidden" style="margin: 0;">
+            <label class="form-label" for="custom-name-input">Enter Your Name</label>
+            <input class="form-input" id="custom-name-input" type="text" maxlength="24" placeholder="Type your name...">
+          </div>
+          <div id="pin-wrap" class="form-group hidden" style="margin: 0;">
+            <label class="form-label" for="join-pin-input">Quiz PIN</label>
+            <input class="form-input" id="join-pin-input" type="text" maxlength="12" placeholder="Enter PIN from host" style="text-transform: uppercase; font-weight: 800; letter-spacing: 0.1em;">
+          </div>
           <div id="actions-initial">
             <button type="button" class="btn btn-primary btn-block" id="btn-generate">
               GENERATE NAME →
             </button>
           </div>
+          <button type="button" class="btn btn-primary btn-block hidden" id="btn-join-custom">
+            JOIN LOBBY →
+          </button>
           <div class="btn-row hidden" id="actions-rolled" style="flex-direction: column;">
             <button type="button" class="btn btn-primary btn-block" id="btn-join">
               JOIN LOBBY →
@@ -194,8 +205,26 @@
     }
 
     async function joinGame() {
-      if (!currentPlayer) return;
+      const customWrap = document.getElementById('custom-name-wrap');
+      const customInput = document.getElementById('custom-name-input');
+      const pinInput = document.getElementById('join-pin-input');
+      const typedName = customWrap && !customWrap.classList.contains('hidden')
+        ? customInput.value.trim().toUpperCase()
+        : '';
+
+      const playerPayload = typedName
+        ? { name: typedName, avatar: (currentPlayer && currentPlayer.avatar) || '🎮' }
+        : currentPlayer;
+
+      if (!playerPayload || !playerPayload.name) {
+        errorBox.textContent = 'Please enter or generate a name first.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
       btnJoin.disabled = true;
+      const btnJoinCustom = document.getElementById('btn-join-custom');
+      if (btnJoinCustom) btnJoinCustom.disabled = true;
       errorBox.classList.add('hidden');
       try {
         const existingId = sessionStorage.getItem('qm_player_id') || '';
@@ -204,8 +233,9 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             id: existingId,
-            name: currentPlayer.name,
-            avatar: currentPlayer.avatar
+            name: playerPayload.name,
+            avatar: playerPayload.avatar,
+            pin: pinInput ? pinInput.value.trim().toUpperCase() : ''
           })
         });
         const data = await res.json();
@@ -219,8 +249,35 @@
         errorBox.textContent = err.message;
         errorBox.classList.remove('hidden');
         btnJoin.disabled = false;
+        if (btnJoinCustom) btnJoinCustom.disabled = false;
       }
     }
+
+    function applyJoinSettings(state) {
+      const customWrap = document.getElementById('custom-name-wrap');
+      const pinWrap = document.getElementById('pin-wrap');
+      const btnJoinCustom = document.getElementById('btn-join-custom');
+      const allowCustom = Boolean(state.allowCustomName);
+      const reqPin = Boolean(state.requirePin);
+      if (customWrap) customWrap.classList.toggle('hidden', !allowCustom);
+      if (btnJoinCustom) btnJoinCustom.classList.toggle('hidden', !allowCustom);
+      if (pinWrap) pinWrap.classList.toggle('hidden', !reqPin);
+      if (allowCustom) {
+        const label = document.getElementById('console-heading');
+        if (label) label.textContent = 'Enter your name or roll randomly';
+      }
+    }
+
+    document.getElementById('btn-join-custom')?.addEventListener('click', joinGame);
+    document.getElementById('custom-name-input')?.addEventListener('input', (e) => {
+      const val = e.target.value.trim().toUpperCase();
+      slotName.textContent = val || (currentPlayer ? currentPlayer.name : 'READY TO ROLL');
+    });
+
+    fetch('/api/lobby')
+      .then((r) => r.json())
+      .then(applyJoinSettings)
+      .catch(() => {});
 
     btnGenerate.addEventListener('click', rollName);
     btnRetry.addEventListener('click', rollName);

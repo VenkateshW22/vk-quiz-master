@@ -155,6 +155,8 @@ const activeGame = {
   showOptionText: true,
   showQuestionText: true,
   hostControlled: true,
+  allowCustomName: false,
+  joinPin: '',
   leaderboardMode: 'after_quiz', // 'after_quiz' | 'after_each' | 'off'
   autoAdvance: false,
   allowReplay: true,
@@ -239,6 +241,8 @@ function getLobbyState() {
     showOptionText: activeGame.showOptionText,
     showQuestionText: activeGame.showQuestionText,
     hostControlled: activeGame.hostControlled,
+    allowCustomName: activeGame.allowCustomName,
+    requirePin: Boolean(activeGame.joinPin),
     leaderboardMode: activeGame.leaderboardMode,
     autoAdvance: activeGame.autoAdvance,
     allowReplay: activeGame.allowReplay,
@@ -432,6 +436,12 @@ const server = http.createServer(async (req, res) => {
       const existingId = cleanId || safeId('p');
       if (activeGame.isActive && !activeGame.allowLateJoin && !players.has(existingId)) {
         return sendJson(res, 403, { error: 'Mid-game joins are currently disabled by the host.' });
+      }
+      if (activeGame.joinPin && !players.has(existingId)) {
+        const providedPin = String(body.pin || '').trim().toUpperCase();
+        if (providedPin !== activeGame.joinPin) {
+          return sendJson(res, 403, { error: 'Incorrect or missing quiz PIN.' });
+        }
       }
       const player = {
         id: existingId,
@@ -744,6 +754,16 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
 
+    if (method === 'GET' && pathname === '/api/host/settings') {
+      const session = getSession(req);
+      if (!session) return sendJson(res, 401, { error: 'Unauthorized' });
+      return sendJson(res, 200, {
+        joinPin: activeGame.joinPin,
+        allowCustomName: activeGame.allowCustomName,
+        requirePin: Boolean(activeGame.joinPin)
+      });
+    }
+
     if (method === 'POST' && pathname === '/api/host/status') {
       const session = getSession(req);
       if (!session) return sendJson(res, 401, { error: 'Unauthorized' });
@@ -771,6 +791,12 @@ const server = http.createServer(async (req, res) => {
       }
       if (typeof body.hostControlled === 'boolean') {
         activeGame.hostControlled = body.hostControlled;
+      }
+      if (typeof body.allowCustomName === 'boolean') {
+        activeGame.allowCustomName = body.allowCustomName;
+      }
+      if (typeof body.joinPin === 'string') {
+        activeGame.joinPin = body.joinPin.trim().toUpperCase().slice(0, 12);
       }
       if (['after_quiz', 'after_each', 'off'].includes(body.leaderboardMode)) {
         activeGame.leaderboardMode = body.leaderboardMode;

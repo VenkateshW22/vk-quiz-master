@@ -848,6 +848,53 @@ body.light-theme .slot-box {
   opacity: 0.9;
 }
 
+/* Matching Option Colors (Host Presenter + Player Screens) */
+.option-btn.opt-color-0 {
+  background: #e11d48;
+  color: #ffffff;
+  border-color: #0a0a0a;
+  box-shadow: 3px 3px 0 #881337;
+}
+.option-btn.opt-color-1 {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #0a0a0a;
+  box-shadow: 3px 3px 0 #1e3a8a;
+}
+.option-btn.opt-color-2 {
+  background: #d97706;
+  color: #ffffff;
+  border-color: #0a0a0a;
+  box-shadow: 3px 3px 0 #78350f;
+}
+.option-btn.opt-color-3 {
+  background: #059669;
+  color: #ffffff;
+  border-color: #0a0a0a;
+  box-shadow: 3px 3px 0 #064e3b;
+}
+
+.option-btn.opt-color-0:hover:not(:disabled),
+.option-btn.opt-color-1:hover:not(:disabled),
+.option-btn.opt-color-2:hover:not(:disabled),
+.option-btn.opt-color-3:hover:not(:disabled) {
+  filter: brightness(1.08);
+  border-color: var(--border);
+}
+
+.option-btn.opt-dim {
+  opacity: 0.38;
+  filter: grayscale(0.45);
+}
+
+.option-btn.opt-correct-ring {
+  outline: 4px solid #10b981;
+  outline-offset: 2px;
+  opacity: 1 !important;
+  filter: none !important;
+  transform: scale(1.02);
+}
+
 .option-btn.correct {
   background: var(--green);
   color: #031a0b;

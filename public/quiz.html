@@ -149,7 +149,10 @@
         });
         const data = await res.json();
         if (data.showCorrectAnswers && Number.isInteger(data.correctIndex)) {
-          buttons[data.correctIndex]?.classList.add('correct');
+          buttons.forEach((b, idx) => {
+            if (idx === data.correctIndex) b.classList.add('opt-correct-ring');
+            else b.classList.add('opt-dim');
+          });
           feedbackBanner.textContent = `⏰ Time's up! Correct answer: ${q.options[data.correctIndex]}`;
         } else {
           feedbackBanner.textContent = "⏰ Time's up!";
@@ -200,8 +203,8 @@
           }
         } else {
           buttons.forEach((btn, idx) => {
-            if (idx === data.correctIndex) btn.classList.add('correct');
-            else if (idx === selectedIdx) btn.classList.add('incorrect');
+            if (idx === data.correctIndex) btn.classList.add('opt-correct-ring');
+            else if (idx !== selectedIdx) btn.classList.add('opt-dim');
           });
 
           if (data.correct) {
@@ -246,7 +249,7 @@
       q.options.forEach((optText, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'option-btn';
+        btn.className = `option-btn opt-color-${idx % 4}`;
 
         const key = document.createElement('span');
         key.className = 'option-key';
