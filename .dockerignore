@@ -1,0 +1,8 @@
+node_modules
+data/*.tmp
+data/store.json
+.git
+.gitignore
+.env
+.DS_Store
+render.yaml

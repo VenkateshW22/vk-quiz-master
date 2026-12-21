@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Master - Quiz Time</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/">🎮 QUIZ MASTER</a>
+      <div class="nav-links">
+        <span class="badge gold" id="timer-badge" aria-live="off">⏱️ <span id="timer-value">--</span>s</span>
+        <a class="nav-pill" href="/waiting">Lobby</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="header-banner">
+        <h1 class="title-xl" id="quiz-title">QUIZ TIME</h1>
+        <div class="meta-row">
+          <span class="badge" id="progress-badge">Question: -/-</span>
+          <span class="badge green" id="correct-badge">Correct: 0</span>
+          <span class="badge gold" id="difficulty-badge">Difficulty: -</span>
+        </div>
+      </section>
+
+      <section class="panel-card cyan-border" id="question-panel" style="margin-top: 20px;">
+        <p class="subtitle" id="loading-state">Loading quiz questions...</p>
+        <div id="question-content" class="hidden">
+          <h2 class="question-text" id="question-text"></h2>
+          <div class="options-grid" id="options-grid"></div>
+          <div class="feedback-banner hidden" id="feedback-banner" role="status"></div>
+        </div>
+      </section>
+
+      <section class="panel-card pink-border hidden" id="results-panel" style="margin-top: 20px; text-align: center;">
+        <div style="font-size: 3rem; margin-bottom: 8px;">🎉</div>
+        <h2 class="title-lg">QUIZ COMPLETED!</h2>
+        <p class="score-value" id="final-score" style="margin: 14px 0;">0 PTS</p>
+        <p class="subtitle" id="final-summary">You answered 0 questions.</p>
+        <div class="btn-row" style="margin-top: 22px;">
+          <a href="/leaderboard" class="btn btn-primary">🏆 LEADERBOARD</a>
+          <button type="button" class="btn btn-green" id="btn-restart">🔄 PLAY AGAIN</button>
+          <a href="/waiting" class="btn btn-cyan">👥 LOBBY</a>
+          <a href="/" class="btn">🏠 HOME</a>
+        </div>
+      </section>
+
+      <section class="score-bar" id="score-bar" style="margin-top: 20px;">
+        <div>
+          <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700;">CURRENT SCORE</div>
+          <div class="score-value" id="score-pts">0 PTS</div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700;">PLAYER</div>
+          <div id="player-label" style="font-weight: 700; color: var(--cyan);">GUEST</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const POINTS_PER_CORRECT = 10;
+    const OPTION_SYMBOLS = ['▲', '◆', '●', '■'];
+    const isLiveMode = new URLSearchParams(window.location.search).get('mode') === 'live';
+    let showOptionText = true;
+    let hostControlled = isLiveMode;
+
+    const playerId = sessionStorage.getItem('qm_player_id') || '';
+    const playerName = sessionStorage.getItem('qm_player_name') || 'GUEST';
+    document.getElementById('player-label').textContent = playerName;
+
+    const timerBadge = document.getElementById('timer-badge');
+    const timerValue = document.getElementById('timer-value');
+    const quizTitleEl = document.getElementById('quiz-title');
+    const progressBadge = document.getElementById('progress-badge');
+    const correctBadge = document.getElementById('correct-badge');
+    const difficultyBadge = document.getElementById('difficulty-badge');
+    const loadingState = document.getElementById('loading-state');
+    const questionPanel = document.getElementById('question-panel');
+    const questionContent = document.getElementById('question-content');
+    const questionText = document.getElementById('question-text');
+    const optionsGrid = document.getElementById('options-grid');
+    const feedbackBanner = document.getElementById('feedback-banner');
+    const resultsPanel = document.getElementById('results-panel');
+    const finalScoreEl = document.getElementById('final-score');
+    const finalSummaryEl = document.getElementById('final-summary');
+    const scorePtsEl = document.getElementById('score-pts');
+    const scoreBarEl = document.getElementById('score-bar');
+
+    let quiz = null;
+    let currentIndex = 0;
+    let correctCount = 0;
+    let score = 0;
+    let timeLeft = 30;
+    let timerId = null;
+    let locked = false;
+
+    function stopTimer() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function updateTimerUI() {
+      const clamped = Math.max(0, timeLeft);
+      timerValue.textContent = String(clamped);
+      timerBadge.classList.toggle('warning', clamped <= 10);
+      timerBadge.classList.toggle('gold', clamped > 10);
+    }
+
+    function syncScore() {
+      scorePtsEl.textContent = `${score} PTS`;
+      correctBadge.textContent = `Correct: ${correctCount}`;
+    }
+
+    function startQuestionTimer() {
+      stopTimer();
+      timeLeft = Math.max(5, Number(quiz.timePerQuestion) || 30);
+      updateTimerUI();
+      timerId = setInterval(() => {
+        timeLeft--;
+        updateTimerUI();
+        if (timeLeft <= 0) {
+          stopTimer();
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    async function handleTimeout() {
+      if (locked) return;
+      locked = true;
+      const q = quiz.questions[currentIndex];
+      const buttons = optionsGrid.querySelectorAll('.option-btn');
+      buttons.forEach((btn) => { btn.disabled = true; });
+      try {
+        const res = await fetch('/api/players/answer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: playerId, quizId: quiz.id, questionIndex: currentIndex, selectedIndex: -1, isLive: isLiveMode })
+        });
+        const data = await res.json();
+        if (data.showCorrectAnswers && Number.isInteger(data.correctIndex)) {
+          buttons[data.correctIndex]?.classList.add('correct');
+          feedbackBanner.textContent = `⏰ Time's up! Correct answer: ${q.options[data.correctIndex]}`;
+        } else {
+          feedbackBanner.textContent = "⏰ Time's up!";
+        }
+        if (typeof data.score === 'number') {
+          score = data.score;
+          syncScore();
+        }
+      } catch {
+        feedbackBanner.textContent = "⏰ Time's up!";
+      }
+      feedbackBanner.className = 'feedback-banner bad';
+      if (isLiveMode && hostControlled) {
+        feedbackBanner.textContent += ' — Waiting for host to advance...';
+      } else {
+        setTimeout(nextQuestion, 1400);
+      }
+    }
+
+    async function selectAnswer(selectedIdx) {
+      if (locked) return;
+      locked = true;
+      stopTimer();
+
+      const q = quiz.questions[currentIndex];
+      const buttons = optionsGrid.querySelectorAll('.option-btn');
+      buttons.forEach((btn) => { btn.disabled = true; });
+
+      try {
+        const res = await fetch('/api/players/answer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: playerId, quizId: quiz.id, questionIndex: currentIndex, selectedIndex: selectedIdx, isLive: isLiveMode })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not grade answer.');
+
+        if (typeof data.score === 'number') {
+          score = data.score;
+        }
+
+        if (data.showCorrectAnswers === false) {
+          buttons[selectedIdx]?.style && (buttons[selectedIdx].style.borderColor = 'var(--accent)');
+          feedbackBanner.textContent = '✓ Answer recorded!';
+          feedbackBanner.className = 'feedback-banner ok';
+          if (typeof data.score === 'number') {
+            scorePtsEl.textContent = `${score} PTS`;
+          }
+        } else {
+          buttons.forEach((btn, idx) => {
+            if (idx === data.correctIndex) btn.classList.add('correct');
+            else if (idx === selectedIdx) btn.classList.add('incorrect');
+          });
+
+          if (data.correct) {
+            correctCount++;
+            score = typeof data.score === 'number' ? data.score : score + POINTS_PER_CORRECT;
+            syncScore();
+            feedbackBanner.textContent = `✅ Correct! +${POINTS_PER_CORRECT} PTS`;
+            feedbackBanner.className = 'feedback-banner ok';
+          } else {
+            syncScore();
+            feedbackBanner.textContent = `❌ Incorrect — Correct answer: ${q.options[data.correctIndex]}`;
+            feedbackBanner.className = 'feedback-banner bad';
+          }
+        }
+      } catch (err) {
+        feedbackBanner.textContent = err.message || 'Could not submit answer.';
+        feedbackBanner.className = 'feedback-banner bad';
+      }
+
+      if (isLiveMode && hostControlled) {
+        feedbackBanner.textContent += ' — Waiting for host to advance...';
+      } else {
+        setTimeout(nextQuestion, 1300);
+      }
+    }
+
+    function renderQuestion() {
+      locked = false;
+      const total = quiz.questions.length;
+      const q = quiz.questions[currentIndex];
+
+      progressBadge.textContent = `Question: ${currentIndex + 1}/${total}`;
+      difficultyBadge.textContent = `Difficulty: ${quiz.difficulty || 'MEDIUM'}`;
+      questionText.textContent = q.text;
+      feedbackBanner.className = 'feedback-banner hidden';
+      optionsGrid.innerHTML = '';
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'option-btn';
+
+        const key = document.createElement('span');
+        key.className = 'option-key';
+        key.textContent = OPTION_SYMBOLS[idx] || String(idx + 1);
+
+        if (isLiveMode && !showOptionText) {
+          btn.style.justifyContent = 'center';
+          btn.style.fontSize = '1.7rem';
+          btn.style.minHeight = '84px';
+          btn.setAttribute('aria-label', `Option ${OPTION_SYMBOLS[idx]}`);
+          key.style.width = '48px';
+          key.style.height = '48px';
+          key.style.fontSize = '1.4rem';
+          btn.append(key);
+        } else {
+          const label = document.createElement('span');
+          label.textContent = optText;
+          btn.append(key, label);
+        }
+
+        btn.addEventListener('click', () => selectAnswer(idx));
+        optionsGrid.appendChild(btn);
+      });
+
+      loadingState.classList.add('hidden');
+      questionContent.classList.remove('hidden');
+      startQuestionTimer();
+    }
+
+    function nextQuestion() {
+      currentIndex++;
+      if (currentIndex < quiz.questions.length) {
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults() {
+      stopTimer();
+      timerBadge.classList.remove('warning');
+      timerBadge.classList.add('gold');
+      timerValue.textContent = '0';
+
+      questionPanel.classList.add('hidden');
+      scoreBarEl.classList.add('hidden');
+      resultsPanel.classList.remove('hidden');
+
+      const total = quiz.questions.length;
+      finalScoreEl.textContent = `${score} PTS`;
+      finalSummaryEl.textContent = correctCount > 0 || score > 0
+        ? `Great job! You scored ${score} PTS across ${total} questions.`
+        : `Completed all ${total} questions.`;
+    }
+
+    function restartQuiz() {
+      currentIndex = 0;
+      correctCount = 0;
+      score = 0;
+      syncScore();
+      resultsPanel.classList.add('hidden');
+      questionPanel.classList.remove('hidden');
+      scoreBarEl.classList.remove('hidden');
+      renderQuestion();
+    }
+
+    async function init() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const query = params.get('id') ? `?id=${encodeURIComponent(params.get('id'))}` : '';
+        const res = await fetch(`/api/quiz/active${query}`);
+        const data = await res.json();
+        if (!res.ok || !data.quiz) throw new Error(data.error || 'No quiz found.');
+        quiz = data.quiz;
+        quizTitleEl.textContent = quiz.title.toUpperCase();
+        syncScore();
+        if (isLiveMode) {
+          const events = new EventSource('/api/events');
+          let started = false;
+          events.addEventListener('lobby', (e) => {
+            try {
+              const state = JSON.parse(e.data);
+              const prevOpt = showOptionText;
+              if (typeof state.showOptionText === 'boolean') showOptionText = state.showOptionText;
+              if (typeof state.hostControlled === 'boolean') hostControlled = state.hostControlled;
+
+              if (!started) {
+                started = true;
+                currentIndex = Math.min(state.currentQuestionIndex || 0, quiz.questions.length);
+                if (currentIndex < quiz.questions.length) renderQuestion();
+                else showResults();
+              } else if (hostControlled && state.currentQuestionIndex !== currentIndex) {
+                if (state.currentQuestionIndex < quiz.questions.length) {
+                  currentIndex = state.currentQuestionIndex;
+                  renderQuestion();
+                } else {
+                  showResults();
+                }
+              } else if (prevOpt !== showOptionText && !locked && currentIndex < quiz.questions.length) {
+                renderQuestion();
+              }
+            } catch {}
+          });
+        } else {
+          renderQuestion();
+        }
+      } catch (err) {
+        loadingState.textContent = err.message || 'Could not load quiz.';
+      }
+    }
+
+    document.getElementById('btn-restart').addEventListener('click', restartQuiz);
+    init();
+  </script>
+</body>
+</html>

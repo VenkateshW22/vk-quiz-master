@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuizMaster — Live Leaderboard</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-mark">Q</span><span>QuizMaster.</span></a>
+      <nav class="nav-links" aria-label="Leaderboard">
+        <span class="status-chip"><span class="status-dot"></span>LIVE RANKINGS</span>
+        <a class="nav-pill" href="/global">Arena</a>
+        <a class="nav-pill" href="/dashboard">Lobby</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="panel-card confetti-stage" id="lb-stage">
+        <div style="text-align: center;">
+          <span class="qm-pill"><span class="status-dot"></span><span id="lb-quiz-title">LIVE QUIZ</span></span>
+          <h1 class="title-xl" style="margin-top: 6px;">LEADERBOARD</h1>
+          <p class="subtitle" id="lb-subtitle">Real-time scores updated instantly after every question.</p>
+        </div>
+
+        <div id="podium-container" class="podium-wrap hidden"></div>
+        <div id="lb-list" class="lb-list"></div>
+        <p id="lb-empty" class="subtitle hidden" style="text-align: center; padding: 24px 0;">No players in the leaderboard yet.</p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const podiumEl = document.getElementById('podium-container');
+    const listEl = document.getElementById('lb-list');
+    const emptyEl = document.getElementById('lb-empty');
+    const titleEl = document.getElementById('lb-quiz-title');
+    const stageEl = document.getElementById('lb-stage');
+    let confettiFired = false;
+
+    function fireConfetti() {
+      if (confettiFired) return;
+      confettiFired = true;
+      const colors = ['#ff2e4c', '#10b981', '#f59e0b', '#ffffff', '#3b82f6'];
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.background = colors[i % colors.length];
+        piece.style.animationDelay = `${Math.random() * 0.8}s`;
+        piece.style.animationDuration = `${1.8 + Math.random() * 1.1}s`;
+        stageEl.appendChild(piece);
+        setTimeout(() => piece.remove(), 3500);
+      }
+    }
+
+    function renderLeaderboard(state) {
+      titleEl.textContent = (state.quizTitle || 'LIVE QUIZ').toUpperCase();
+      const players = Array.isArray(state.players) ? state.players : [];
+      emptyEl.classList.toggle('hidden', players.length > 0);
+      podiumEl.innerHTML = '';
+      listEl.innerHTML = '';
+
+      if (players.length === 0) {
+        podiumEl.classList.add('hidden');
+        return;
+      }
+
+      const maxScore = Math.max(10, ...players.map((p) => Number(p.score) || 0));
+
+      // Podium (top 3 arranged: #2, #1, #3)
+      if (players.length >= 1) {
+        podiumEl.classList.remove('hidden');
+        const order = [
+          players[1] ? { rank: 2, p: players[1] } : null,
+          { rank: 1, p: players[0] },
+          players[2] ? { rank: 3, p: players[2] } : null
+        ].filter(Boolean);
+
+        for (const entry of order) {
+          const col = document.createElement('div');
+          col.className = `podium-col rank-${entry.rank}`;
+          col.innerHTML = `
+            <div class="podium-avatar">${entry.p.avatar || '🎮'}</div>
+            <div class="podium-name"></div>
+            <div class="podium-pts">${entry.p.score || 0} PTS</div>
+            <div class="podium-block">#${entry.rank}</div>
+          `;
+          col.querySelector('.podium-name').textContent = entry.p.name;
+          podiumEl.appendChild(col);
+        }
+      }
+
+      players.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'lb-row' + (idx === 0 ? ' top-row' : '');
+        row.style.animationDelay = `${idx * 0.06}s`;
+
+        const bar = document.createElement('div');
+        bar.className = 'lb-bar';
+        bar.style.width = `${Math.round(((Number(p.score) || 0) / maxScore) * 100)}%`;
+
+        const rank = document.createElement('span');
+        rank.className = 'lb-rank';
+        rank.textContent = `#${idx + 1}`;
+
+        const av = document.createElement('span');
+        av.textContent = p.avatar || '🎮';
+        av.style.fontSize = '1.35rem';
+
+        const name = document.createElement('span');
+        name.style.fontWeight = '800';
+        name.textContent = p.name;
+
+        const score = document.createElement('span');
+        score.className = 'lb-score';
+        score.textContent = `${p.score || 0} PTS`;
+
+        row.append(bar, rank, av, name, score);
+        listEl.appendChild(row);
+      });
+
+      if (players[0]?.score > 0 && !state.isActive) {
+        fireConfetti();
+      }
+    }
+
+    const events = new EventSource('/api/events');
+    events.addEventListener('lobby', (e) => {
+      try { renderLeaderboard(JSON.parse(e.data)); } catch {}
+    });
+  </script>
+</body>
+</html>

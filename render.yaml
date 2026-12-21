@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: quiz-master-clone
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    healthCheckPath: /api/lobby
+    envVars:
+      - key: NODE_ENV
+        value: production

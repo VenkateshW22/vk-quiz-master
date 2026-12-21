@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Master - Library</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/library">🎮 QUIZ MASTER</a>
+      <nav class="nav-links" aria-label="Library navigation">
+        <a class="nav-pill" href="/global">🌐 Global Arena</a>
+        <a class="nav-pill" href="/dashboard">📺 Lobby</a>
+        <a class="nav-pill" href="/profile">👤 Profile</a>
+        <button type="button" class="nav-pill" id="btn-theme" style="cursor: pointer;" aria-label="Toggle light or dark theme">🌓 Theme</button>
+        <button type="button" class="nav-pill" id="btn-logout" style="cursor: pointer;">Log Out</button>
+      </nav>
+    </header>
+
+    <main style="display: flex; flex-direction: column; gap: 20px;">
+      <section class="header-banner">
+        <h1 class="title-xl">MY LIBRARY</h1>
+        <p class="subtitle">Search, filter, create, edit, favorite, share globally, and launch quizzes live.</p>
+      </section>
+
+      <section class="panel-card cyan-border">
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;">
+          <div class="btn-row" role="tablist" aria-label="Filter quizzes">
+            <button type="button" class="btn btn-cyan" data-tab="all" role="tab" aria-selected="true" style="padding: 9px 12px; min-height: auto;">ALL</button>
+            <button type="button" class="btn" data-tab="favorites" role="tab" aria-selected="false" style="padding: 9px 12px; min-height: auto;">⭐ FAVORITES</button>
+            <button type="button" class="btn" data-tab="drafts" role="tab" aria-selected="false" style="padding: 9px 12px; min-height: auto;">📝 DRAFTS</button>
+            <button type="button" class="btn" data-tab="global" role="tab" aria-selected="false" style="padding: 9px 12px; min-height: auto;">🌐 GLOBAL</button>
+          </div>
+          <button type="button" class="btn btn-green" id="btn-open-create" style="padding: 10px 14px; min-height: auto;">➕ CREATE QUIZ</button>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; align-items: center;">
+          <label for="lib-search" class="hidden">Search library</label>
+          <input class="form-input" id="lib-search" type="search" placeholder="Search library by title or description..." style="flex: 1 1 260px;">
+          <button type="button" class="btn btn-red hidden" id="btn-bulk-delete">🗑️ DELETE SELECTED (0)</button>
+        </div>
+
+        <div id="lib-msg" class="alert-success hidden" style="margin-top: 14px;" role="status"></div>
+        <div id="lib-grid" class="dashboard-grid" style="margin-top: 18px;"></div>
+        <p id="lib-empty" class="subtitle hidden" style="margin-top: 16px; text-align: center;">No quizzes match this filter.</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Create / Edit Quiz Modal -->
+  <div class="modal-backdrop hidden" id="quiz-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="title-lg" id="modal-title" style="margin: 0;">CREATE QUIZ</h2>
+        <button type="button" class="btn btn-red" id="btn-close-modal" style="padding: 6px 10px; min-height: auto;">✕</button>
+      </div>
+      <form class="form-stack" id="modal-form">
+        <div id="modal-error" class="alert-error hidden" role="alert"></div>
+        <div class="form-group">
+          <label class="form-label" for="m-title">Quiz Title</label>
+          <input class="form-input" id="m-title" required placeholder="e.g. Science Lightning Round">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="m-desc">Description</label>
+          <input class="form-input" id="m-desc" placeholder="Short summary shown in Global Arena">
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
+          <div class="form-group">
+            <label class="form-label" for="m-diff">Difficulty</label>
+            <select class="form-select" id="m-diff">
+              <option value="EASY">EASY</option>
+              <option value="MEDIUM" selected>MEDIUM</option>
+              <option value="HARD">HARD</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="m-time">Seconds / Q</label>
+            <input class="form-input" id="m-time" type="number" min="5" max="120" value="30" required>
+          </div>
+        </div>
+        <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+          <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; cursor: pointer;">
+            <input type="checkbox" id="m-global"> Share globally
+          </label>
+          <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; cursor: pointer;">
+            <input type="checkbox" id="m-draft"> Save as draft
+          </label>
+        </div>
+
+        <div id="m-questions" class="form-stack" style="margin-top: 6px;"></div>
+
+        <div class="btn-row" style="justify-content: flex-start;">
+          <button type="button" class="btn btn-cyan" id="btn-m-add-q">➕ ADD QUESTION</button>
+          <button type="submit" class="btn btn-green" id="btn-m-save">💾 SAVE QUIZ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let allQuizzes = [];
+    let currentUser = '';
+    let currentTab = 'all';
+    let editingQuizId = null;
+    const selectedIds = new Set();
+
+    const gridEl = document.getElementById('lib-grid');
+    const emptyEl = document.getElementById('lib-empty');
+    const searchEl = document.getElementById('lib-search');
+    const bulkBtn = document.getElementById('btn-bulk-delete');
+    const msgEl = document.getElementById('lib-msg');
+    const modal = document.getElementById('quiz-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalErr = document.getElementById('modal-error');
+    const mQuestions = document.getElementById('m-questions');
+
+    // Theme toggle persistence
+    const savedTheme = localStorage.getItem('qm_theme');
+    if (savedTheme === 'light') document.body.classList.add('light-theme');
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      const isLight = document.body.classList.toggle('light-theme');
+      localStorage.setItem('qm_theme', isLight ? 'light' : 'dark');
+    });
+
+    function showMsg(text) {
+      msgEl.textContent = text;
+      msgEl.classList.remove('hidden');
+      setTimeout(() => msgEl.classList.add('hidden'), 2600);
+    }
+
+    function updateBulkButton() {
+      bulkBtn.classList.toggle('hidden', selectedIds.size === 0);
+      bulkBtn.textContent = `🗑️ DELETE SELECTED (${selectedIds.size})`;
+    }
+
+    function addModalQuestion(data = null) {
+      const idx = mQuestions.children.length + 1;
+      const box = document.createElement('div');
+      box.className = 'question-builder';
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="color: var(--gold);">Question ${idx}</strong>
+          <button type="button" class="btn btn-red" style="padding:5px 9px; min-height:auto; font-size:0.62rem;">Remove</button>
+        </div>
+        <input class="form-input mq-text" required placeholder="Enter the question">
+        <div class="builder-options">
+          <input class="form-input mq-opt" required placeholder="Option A">
+          <input class="form-input mq-opt" required placeholder="Option B">
+          <input class="form-input mq-opt" required placeholder="Option C">
+          <input class="form-input mq-opt" required placeholder="Option D">
+        </div>
+        <select class="form-select mq-correct" aria-label="Correct option">
+          <option value="0">Correct: Option A</option>
+          <option value="1">Correct: Option B</option>
+          <option value="2">Correct: Option C</option>
+          <option value="3">Correct: Option D</option>
+        </select>
+      `;
+      if (data) {
+        box.querySelector('.mq-text').value = data.text || '';
+        const opts = box.querySelectorAll('.mq-opt');
+        (data.options || []).forEach((o, i) => { if (opts[i]) opts[i].value = o; });
+        box.querySelector('.mq-correct').value = String(data.correctIndex ?? 0);
+      }
+      box.querySelector('button').addEventListener('click', () => {
+        if (mQuestions.children.length > 1) box.remove();
+      });
+      mQuestions.appendChild(box);
+    }
+
+    function openModal(quiz = null) {
+      editingQuizId = quiz ? quiz.id : null;
+      modalTitle.textContent = quiz ? 'EDIT QUIZ' : 'CREATE QUIZ';
+      modalErr.classList.add('hidden');
+      document.getElementById('m-title').value = quiz ? quiz.title : '';
+      document.getElementById('m-desc').value = quiz ? (quiz.description || '') : '';
+      document.getElementById('m-diff').value = quiz ? (quiz.difficulty || 'MEDIUM') : 'MEDIUM';
+      document.getElementById('m-time').value = quiz ? (quiz.timePerQuestion || 30) : 30;
+      document.getElementById('m-global').checked = quiz ? Boolean(quiz.isGlobal) : false;
+      document.getElementById('m-draft').checked = quiz ? Boolean(quiz.isDraft) : false;
+      mQuestions.innerHTML = '';
+      if (quiz && Array.isArray(quiz.questions) && quiz.questions.length > 0) {
+        quiz.questions.forEach((q) => addModalQuestion(q));
+      } else {
+        addModalQuestion();
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      editingQuizId = null;
+    }
+
+    document.getElementById('btn-open-create').addEventListener('click', () => openModal(null));
+    document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+    document.getElementById('btn-m-add-q').addEventListener('click', () => addModalQuestion());
+
+    document.getElementById('modal-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      modalErr.classList.add('hidden');
+      const payload = {
+        title: document.getElementById('m-title').value.trim(),
+        description: document.getElementById('m-desc').value.trim(),
+        difficulty: document.getElementById('m-diff').value,
+        timePerQuestion: Number(document.getElementById('m-time').value) || 30,
+        isGlobal: document.getElementById('m-global').checked,
+        isDraft: document.getElementById('m-draft').checked,
+        questions: Array.from(mQuestions.querySelectorAll('.question-builder')).map((card) => ({
+          text: card.querySelector('.mq-text').value.trim(),
+          options: Array.from(card.querySelectorAll('.mq-opt')).map((i) => i.value.trim()),
+          correctIndex: Number(card.querySelector('.mq-correct').value) || 0
+        }))
+      };
+
+      const url = editingQuizId ? `/api/quizzes/${encodeURIComponent(editingQuizId)}` : '/api/quizzes';
+      const method = editingQuizId ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        modalErr.textContent = data.error || 'Could not save quiz.';
+        modalErr.classList.remove('hidden');
+        return;
+      }
+      closeModal();
+      showMsg(editingQuizId ? `Updated "${data.quiz.title}".` : `Created "${data.quiz.title}".`);
+      await load();
+    });
+
+    function filteredQuizzes() {
+      const q = searchEl.value.trim().toLowerCase();
+      return allQuizzes.filter((item) => {
+        if (currentTab === 'favorites' && !item.isFavorite) return false;
+        if (currentTab === 'drafts' && !item.isDraft) return false;
+        if (currentTab === 'global' && !item.isGlobal) return false;
+        if (!q) return true;
+        return (
+          item.title.toLowerCase().includes(q) ||
+          (item.description || '').toLowerCase().includes(q) ||
+          (item.owner || '').toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function render() {
+      const list = filteredQuizzes();
+      gridEl.innerHTML = '';
+      emptyEl.classList.toggle('hidden', list.length > 0);
+
+      for (const item of list) {
+        const isOwner = item.owner === currentUser;
+        const card = document.createElement('article');
+        card.className = 'quiz-item' + (selectedIds.has(item.id) ? ' active' : '');
+
+        const topRow = document.createElement('div');
+        topRow.style.display = 'flex';
+        topRow.style.justifyContent = 'space-between';
+        topRow.style.alignItems = 'center';
+        topRow.style.gap = '8px';
+
+        const leftTop = document.createElement('div');
+        if (isOwner) {
+          const checkLabel = document.createElement('label');
+          checkLabel.style.display = 'inline-flex';
+          checkLabel.style.alignItems = 'center';
+          checkLabel.style.gap = '6px';
+          checkLabel.style.cursor = 'pointer';
+          checkLabel.style.fontSize = '0.82rem';
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = selectedIds.has(item.id);
+          checkbox.setAttribute('aria-label', `Select ${item.title}`);
+          checkbox.addEventListener('change', () => {
+            if (checkbox.checked) selectedIds.add(item.id);
+            else selectedIds.delete(item.id);
+            card.classList.toggle('active', checkbox.checked);
+            updateBulkButton();
+          });
+          checkLabel.append(checkbox, document.createTextNode('Select'));
+          leftTop.appendChild(checkLabel);
+        } else {
+          const ro = document.createElement('span');
+          ro.className = 'form-hint';
+          ro.textContent = `By ${item.owner}`;
+          leftTop.appendChild(ro);
+        }
+
+        const badges = document.createElement('div');
+        badges.style.display = 'flex';
+        badges.style.gap = '6px';
+        const qBadge = document.createElement('span');
+        qBadge.className = 'badge gold';
+        qBadge.style.padding = '3px 8px';
+        qBadge.style.fontSize = '0.75rem';
+        qBadge.textContent = `${item.questions.length} Q`;
+        badges.appendChild(qBadge);
+        if (item.isGlobal) {
+          const gBadge = document.createElement('span');
+          gBadge.className = 'badge green';
+          gBadge.style.padding = '3px 8px';
+          gBadge.style.fontSize = '0.75rem';
+          gBadge.textContent = '🌐 GLOBAL';
+          badges.appendChild(gBadge);
+        }
+        topRow.append(leftTop, badges);
+
+        const title = document.createElement('h2');
+        title.style.margin = '0';
+        title.style.fontSize = '1.05rem';
+        title.style.color = 'var(--gold)';
+        title.textContent = item.title;
+
+        const desc = document.createElement('p');
+        desc.className = 'subtitle';
+        desc.style.fontSize = '0.88rem';
+        desc.textContent = item.description || `${item.difficulty} · ${item.timePerQuestion}s/question`;
+
+        const actions = document.createElement('div');
+        actions.className = 'btn-row';
+        actions.style.justifyContent = 'flex-start';
+
+        const hostBtn = document.createElement('button');
+        hostBtn.type = 'button';
+        hostBtn.className = 'btn btn-green';
+        hostBtn.style.padding = '8px 11px';
+        hostBtn.style.minHeight = 'auto';
+        hostBtn.textContent = 'HOST LIVE';
+        hostBtn.addEventListener('click', async () => {
+          await fetch('/api/host/status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ quizId: item.id })
+          });
+          window.location.href = '/dashboard';
+        });
+        actions.appendChild(hostBtn);
+
+        if (isOwner) {
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'btn btn-cyan';
+          editBtn.style.padding = '8px 10px';
+          editBtn.style.minHeight = 'auto';
+          editBtn.textContent = '✏️ EDIT';
+          editBtn.addEventListener('click', () => openModal(item));
+
+          const favBtn = document.createElement('button');
+          favBtn.type = 'button';
+          favBtn.className = item.isFavorite ? 'btn btn-pink' : 'btn';
+          favBtn.style.padding = '8px 10px';
+          favBtn.style.minHeight = 'auto';
+          favBtn.textContent = item.isFavorite ? '★ FAV' : '☆ FAV';
+          favBtn.addEventListener('click', async () => {
+            await fetch(`/api/quizzes/${encodeURIComponent(item.id)}/toggle`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ isFavorite: !item.isFavorite })
+            });
+            await load();
+          });
+
+          const globalBtn = document.createElement('button');
+          globalBtn.type = 'button';
+          globalBtn.className = 'btn';
+          globalBtn.style.padding = '8px 10px';
+          globalBtn.style.minHeight = 'auto';
+          globalBtn.textContent = item.isGlobal ? 'UNSHARE' : 'SHARE';
+          globalBtn.addEventListener('click', async () => {
+            await fetch(`/api/quizzes/${encodeURIComponent(item.id)}/toggle`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ isGlobal: !item.isGlobal })
+            });
+            showMsg(item.isGlobal ? `Removed "${item.title}" from Global Arena.` : `Shared "${item.title}" to Global Arena!`);
+            await load();
+          });
+
+          actions.append(editBtn, favBtn, globalBtn);
+        }
+
+        card.append(topRow, title, desc, actions);
+        gridEl.appendChild(card);
+      }
+    }
+
+    async function load() {
+      const res = await fetch('/api/quizzes');
+      if (res.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
+      const data = await res.json();
+      currentUser = data.user.username;
+      allQuizzes = data.quizzes || [];
+      render();
+    }
+
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentTab = btn.dataset.tab;
+        document.querySelectorAll('[data-tab]').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('btn-cyan', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        render();
+      });
+    });
+
+    searchEl.addEventListener('input', render);
+
+    bulkBtn.addEventListener('click', async () => {
+      if (selectedIds.size === 0) return;
+      if (!window.confirm(`Delete ${selectedIds.size} selected quiz(zes)?`)) return;
+      const res = await fetch('/api/quizzes/bulk-delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: Array.from(selectedIds) })
+      });
+      const data = await res.json();
+      if (!res.ok) return window.alert(data.error || 'Delete failed.');
+      selectedIds.clear();
+      updateBulkButton();
+      showMsg('Selected quizzes deleted.');
+      await load();
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/';
+    });
+
+    load();
+  </script>
+</body>
+</html>

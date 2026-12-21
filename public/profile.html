@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile - Quiz Master</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/library">🎮 QUIZ MASTER</a>
+      <nav class="nav-links" aria-label="Profile navigation">
+        <a class="nav-pill" href="/library">← Back to Library</a>
+        <a class="nav-pill" href="/global">Global Arena</a>
+        <button type="button" class="nav-pill" id="btn-logout" style="cursor: pointer;">Log Out</button>
+      </nav>
+    </header>
+
+    <main style="display: flex; flex-direction: column; gap: 20px;">
+      <section class="header-banner">
+        <h1 class="title-xl">MY PROFILE</h1>
+        <p class="subtitle">Manage your account info, password, and quiz stats.</p>
+        <div class="meta-row">
+          <span class="badge gold" id="stat-quizzes">0 QUIZZES</span>
+          <span class="badge green" id="stat-questions">0 QUESTIONS</span>
+          <span class="badge" id="stat-role">ROLE: HOST</span>
+        </div>
+      </section>
+
+      <section class="panel-card cyan-border">
+        <h2 class="title-lg">PROFILE INFO</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 12px;">
+          <div><div class="form-hint">Username</div><strong id="info-username">-</strong></div>
+          <div><div class="form-hint">Email</div><strong id="info-email">-</strong></div>
+          <div><div class="form-hint">Member Since</div><strong id="info-since">-</strong></div>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="title-lg">EDIT PROFILE</h2>
+        <form class="form-stack" id="profile-form">
+          <div id="profile-msg" class="alert-success hidden" role="status"></div>
+          <div id="profile-err" class="alert-error hidden" role="alert"></div>
+          <div class="form-group">
+            <label class="form-label" for="edit-username">Username</label>
+            <input class="form-input" id="edit-username" minlength="3" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-email">Email</label>
+            <input class="form-input" id="edit-email" type="email" required>
+          </div>
+          <button type="submit" class="btn btn-green">UPDATE PROFILE</button>
+        </form>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="title-lg">CHANGE PASSWORD</h2>
+        <form class="form-stack" id="password-form">
+          <div id="pw-msg" class="alert-success hidden" role="status"></div>
+          <div id="pw-err" class="alert-error hidden" role="alert"></div>
+          <div class="form-group">
+            <label class="form-label" for="pw-current">Current Password</label>
+            <input class="form-input" id="pw-current" type="password" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pw-new">New Password</label>
+            <input class="form-input" id="pw-new" type="password" minlength="6" required>
+            <span class="form-hint">Minimum 6 characters.</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pw-confirm">Confirm New Password</label>
+            <input class="form-input" id="pw-confirm" type="password" minlength="6" required>
+          </div>
+          <button type="submit" class="btn btn-cyan">UPDATE PASSWORD</button>
+        </form>
+      </section>
+
+      <section class="panel-card pink-border">
+        <h2 class="title-lg">DANGER ZONE</h2>
+        <p class="subtitle" style="margin-bottom: 12px;">Permanently delete your host account from this local server.</p>
+        <button type="button" class="btn btn-red" id="btn-delete-account">DELETE ACCOUNT</button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    async function loadProfile() {
+      const res = await fetch('/api/profile');
+      if (res.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
+      const data = await res.json();
+      document.getElementById('stat-quizzes').textContent = `${data.stats.quizzes} QUIZZES`;
+      document.getElementById('stat-questions').textContent = `${data.stats.questions} QUESTIONS`;
+      document.getElementById('stat-role').textContent = `ROLE: ${String(data.role || 'HOST').toUpperCase()}`;
+      document.getElementById('info-username').textContent = data.username;
+      document.getElementById('info-email').textContent = data.email;
+      document.getElementById('info-since').textContent = data.memberSince
+        ? new Date(data.memberSince).toLocaleDateString()
+        : '-';
+      document.getElementById('edit-username').value = data.username;
+      document.getElementById('edit-email').value = data.email;
+    }
+
+    document.getElementById('profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('profile-msg');
+      const err = document.getElementById('profile-err');
+      msg.classList.add('hidden');
+      err.classList.add('hidden');
+      const res = await fetch('/api/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('edit-username').value,
+          email: document.getElementById('edit-email').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        err.textContent = data.error || 'Update failed.';
+        err.classList.remove('hidden');
+        return;
+      }
+      msg.textContent = 'Profile updated!';
+      msg.classList.remove('hidden');
+      await loadProfile();
+    });
+
+    document.getElementById('password-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('pw-msg');
+      const err = document.getElementById('pw-err');
+      msg.classList.add('hidden');
+      err.classList.add('hidden');
+      const res = await fetch('/api/profile/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentPassword: document.getElementById('pw-current').value,
+          newPassword: document.getElementById('pw-new').value,
+          confirmPassword: document.getElementById('pw-confirm').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        err.textContent = data.error || 'Password update failed.';
+        err.classList.remove('hidden');
+        return;
+      }
+      e.target.reset();
+      msg.textContent = 'Password updated!';
+      msg.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-delete-account').addEventListener('click', async () => {
+      if (!window.confirm('Delete your account permanently?')) return;
+      const res = await fetch('/api/profile', { method: 'DELETE' });
+      const data = await res.json();
+      if (res.ok) window.location.href = data.redirect || '/';
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/';
+    });
+
+    loadProfile();
+  </script>
+</body>
+</html>

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Host Dashboard - Quiz Master</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/">🎮 QUIZ MASTER</a>
+      <nav class="nav-links" aria-label="Dashboard">
+        <a class="nav-pill" href="/library">← Library</a>
+        <a class="nav-pill" href="/global">Global Arena</a>
+        <a class="nav-pill" href="/waiting">Open Lobby</a>
+        <a class="nav-pill" href="/profile">Profile</a>
+        <button type="button" class="nav-pill" id="btn-logout" style="cursor: pointer;">Log Out</button>
+      </nav>
+    </header>
+
+    <main style="display: flex; flex-direction: column; gap: 20px;">
+      <section class="header-banner">
+        <h1 class="title-xl">HOST DASHBOARD</h1>
+        <p class="subtitle">Signed in as <strong id="host-username">Host</strong> — manage quizzes and control the live lobby.</p>
+      </section>
+
+      <section class="panel-card cyan-border">
+        <h2 class="title-lg">LIVE LOBBY & PLAYERS</h2>
+        <div class="meta-row" style="justify-content: flex-start; margin-bottom: 12px;">
+          <span class="badge gold" id="dash-active-status">Status: Waiting</span>
+          <span class="badge" id="dash-player-count">Players: 0</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0;">
+          <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-show-answers" checked> Show Correct Answers to Players
+          </label>
+          <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-self-start"> Allow Players to Start on Their Own
+          </label>
+          <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-late-join-dash" checked> Allow Mid-Game Joins
+          </label>
+          <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-option-text-dash" checked> Show Option Text (Uncheck = Symbols Only)
+          </label>
+          <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-host-controlled-dash" checked> Host-Controlled Flow
+          </label>
+          <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-auto-advance-dash"> Auto-Advance (Timer / All Answered)
+          </label>
+          <label class="badge" style="gap: 8px;">
+            Leaderboard:
+            <select id="select-lb-mode-dash" style="background: transparent; color: inherit; border: 1px solid var(--border-subtle); font-weight: 800; font-size: 0.75rem; padding: 2px 6px;">
+              <option value="after_quiz">After Quiz</option>
+              <option value="after_each">After Each Question</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+        </div>
+        <div class="players-grid" id="dash-players"></div>
+        <div class="btn-row" style="justify-content: flex-start; margin-top: 16px;">
+          <button type="button" class="btn btn-green" id="btn-toggle-live">▶️ START LIVE QUIZ</button>
+          <button type="button" class="btn btn-pink" id="btn-open-qr">📱 SHOW QR CODE</button>
+          <a href="/quiz_presenter" class="btn btn-cyan">🖥️ OPEN PRESENTER</a>
+          <a href="/leaderboard" class="btn">🏆 LEADERBOARD</a>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="title-lg">QUIZ LIBRARY</h2>
+        <div id="dash-msg" class="alert-success hidden" style="margin: 10px 0;"></div>
+        <div class="dashboard-grid" id="quiz-list" style="margin-top: 14px;"></div>
+      </section>
+
+      <section class="panel-card pink-border">
+        <h2 class="title-lg">CREATE A NEW QUIZ</h2>
+        <form class="form-stack" id="create-quiz-form">
+          <div id="create-error" class="alert-error hidden" role="alert"></div>
+          <div class="form-group">
+            <label class="form-label" for="quiz-title-input">Quiz Title</label>
+            <input class="form-input" id="quiz-title-input" required placeholder="e.g. Science Lightning Round">
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+            <div class="form-group">
+              <label class="form-label" for="quiz-difficulty-input">Difficulty</label>
+              <select class="form-select" id="quiz-difficulty-input">
+                <option value="EASY">EASY</option>
+                <option value="MEDIUM" selected>MEDIUM</option>
+                <option value="HARD">HARD</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="quiz-time-input">Seconds per Question</label>
+              <input class="form-input" id="quiz-time-input" type="number" min="5" max="120" value="30" required>
+            </div>
+          </div>
+
+          <div id="questions-container" class="form-stack" style="margin-top: 6px;"></div>
+
+          <div class="btn-row" style="justify-content: flex-start;">
+            <button type="button" class="btn btn-cyan" id="btn-add-question">➕ ADD QUESTION</button>
+            <button type="submit" class="btn btn-green">💾 SAVE QUIZ</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- QR Code Join Modal -->
+  <div class="modal-backdrop hidden" id="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+    <div class="modal-card" style="max-width: 420px; text-align: center;">
+      <div class="modal-header">
+        <h2 class="title-lg" id="qr-title" style="margin: 0;">SCAN TO JOIN</h2>
+        <button type="button" class="btn btn-red" id="btn-close-qr" style="padding: 6px 10px; min-height: auto;">✕</button>
+      </div>
+      <div class="qr-frame">
+        <img id="qr-img" alt="QR code to join Quiz Master" width="220" height="220" style="display: block;">
+        <p id="qr-fallback" class="hidden" style="color: #111; font-weight: 700; margin: 12px 0;">QR unavailable offline — use the link below.</p>
+      </div>
+      <p class="subtitle" id="qr-url-text" style="word-break: break-all; margin: 8px 0 14px;"></p>
+      <button type="button" class="btn btn-cyan btn-block" id="btn-copy-join">📋 COPY JOIN LINK</button>
+    </div>
+  </div>
+
+  <script>
+    let state = { quizzes: [], activeQuizId: null, isActive: false };
+
+    const hostUsername = document.getElementById('host-username');
+    const quizListEl = document.getElementById('quiz-list');
+    const dashMsgEl = document.getElementById('dash-msg');
+    const dashStatusEl = document.getElementById('dash-active-status');
+    const dashPlayerCountEl = document.getElementById('dash-player-count');
+    const dashPlayersEl = document.getElementById('dash-players');
+    const btnToggleLive = document.getElementById('btn-toggle-live');
+    const questionsContainer = document.getElementById('questions-container');
+    const createErrorEl = document.getElementById('create-error');
+
+    function showMessage(msg) {
+      dashMsgEl.textContent = msg;
+      dashMsgEl.classList.remove('hidden');
+      setTimeout(() => dashMsgEl.classList.add('hidden'), 3000);
+    }
+
+    function addQuestionCard(idx) {
+      const n = idx || questionsContainer.children.length + 1;
+      const box = document.createElement('div');
+      box.className = 'question-builder';
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="color: var(--gold);">Question ${n}</strong>
+          <button type="button" class="btn btn-red" style="padding:6px 10px; min-height:auto; font-size:0.62rem;">Remove</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Question Text</label>
+          <input class="form-input q-text" required placeholder="Enter the question">
+        </div>
+        <div class="builder-options">
+          <input class="form-input q-opt" required placeholder="Option A">
+          <input class="form-input q-opt" required placeholder="Option B">
+          <input class="form-input q-opt" required placeholder="Option C">
+          <input class="form-input q-opt" required placeholder="Option D">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Correct Option</label>
+          <select class="form-select q-correct">
+            <option value="0">Option A</option>
+            <option value="1">Option B</option>
+            <option value="2">Option C</option>
+            <option value="3">Option D</option>
+          </select>
+        </div>
+      `;
+      box.querySelector('button').addEventListener('click', () => {
+        if (questionsContainer.children.length > 1) box.remove();
+      });
+      questionsContainer.appendChild(box);
+    }
+
+    function renderQuizzes() {
+      quizListEl.innerHTML = '';
+      for (const q of state.quizzes) {
+        const isCurrent = q.id === state.activeQuizId;
+        const card = document.createElement('article');
+        card.className = 'quiz-item' + (isCurrent ? ' active' : '');
+
+        const title = document.createElement('h3');
+        title.style.margin = '0';
+        title.style.color = 'var(--gold)';
+        title.textContent = q.title;
+
+        const meta = document.createElement('div');
+        meta.className = 'subtitle';
+        meta.style.fontSize = '0.88rem';
+        meta.textContent = `${q.questions.length} questions · ${q.difficulty} · ${q.timePerQuestion}s/q`;
+
+        const actions = document.createElement('div');
+        actions.className = 'btn-row';
+        actions.style.justifyContent = 'flex-start';
+
+        const selectBtn = document.createElement('button');
+        selectBtn.type = 'button';
+        selectBtn.className = isCurrent ? 'btn btn-green' : 'btn btn-cyan';
+        selectBtn.style.padding = '8px 12px';
+        selectBtn.style.minHeight = 'auto';
+        selectBtn.textContent = isCurrent ? '✓ ACTIVE' : 'SET ACTIVE';
+        selectBtn.addEventListener('click', async () => {
+          await fetch('/api/host/status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ quizId: q.id })
+          });
+          showMessage(`Active quiz set to "${q.title}".`);
+          loadQuizzes();
+        });
+
+        const playLink = document.createElement('a');
+        playLink.href = `/quiz?id=${encodeURIComponent(q.id)}`;
+        playLink.className = 'btn btn-pink';
+        playLink.style.padding = '8px 12px';
+        playLink.style.minHeight = 'auto';
+        playLink.textContent = 'PLAY';
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-red';
+        delBtn.style.padding = '8px 12px';
+        delBtn.style.minHeight = 'auto';
+        delBtn.textContent = 'DELETE';
+        delBtn.addEventListener('click', async () => {
+          if (!window.confirm(`Delete "${q.title}"?`)) return;
+          const res = await fetch(`/api/quizzes/${encodeURIComponent(q.id)}`, { method: 'DELETE' });
+          const data = await res.json();
+          if (!res.ok) return window.alert(data.error || 'Could not delete quiz.');
+          showMessage(`Deleted "${q.title}".`);
+          loadQuizzes();
+        });
+
+        actions.append(selectBtn, playLink, delBtn);
+        card.append(title, meta, actions);
+        quizListEl.appendChild(card);
+      }
+    }
+
+    function renderLobby(lobby) {
+      state.isActive = Boolean(lobby.isActive);
+      dashStatusEl.textContent = state.isActive ? `Status: LIVE (${lobby.quizTitle})` : `Status: Waiting (${lobby.quizTitle})`;
+      btnToggleLive.textContent = state.isActive ? '⏹️ STOP LIVE QUIZ' : '▶️ START LIVE QUIZ';
+      btnToggleLive.className = state.isActive ? 'btn btn-red' : 'btn btn-green';
+
+      const tAnswers = document.getElementById('toggle-show-answers');
+      const tSelfStart = document.getElementById('toggle-self-start');
+      const tLateJoin = document.getElementById('toggle-late-join-dash');
+      const tOptText = document.getElementById('toggle-option-text-dash');
+      const tHostCtrl = document.getElementById('toggle-host-controlled-dash');
+      const tAutoAdv = document.getElementById('toggle-auto-advance-dash');
+      const sLbMode = document.getElementById('select-lb-mode-dash');
+      if (typeof lobby.showCorrectAnswers === 'boolean' && tAnswers) tAnswers.checked = lobby.showCorrectAnswers;
+      if (typeof lobby.allowSelfStart === 'boolean' && tSelfStart) tSelfStart.checked = lobby.allowSelfStart;
+      if (typeof lobby.allowLateJoin === 'boolean' && tLateJoin) tLateJoin.checked = lobby.allowLateJoin;
+      if (typeof lobby.showOptionText === 'boolean' && tOptText) tOptText.checked = lobby.showOptionText;
+      if (typeof lobby.hostControlled === 'boolean' && tHostCtrl) tHostCtrl.checked = lobby.hostControlled;
+      if (typeof lobby.autoAdvance === 'boolean' && tAutoAdv) tAutoAdv.checked = lobby.autoAdvance;
+      if (lobby.leaderboardMode && sLbMode) sLbMode.value = lobby.leaderboardMode;
+
+      const list = Array.isArray(lobby.players) ? lobby.players : [];
+      dashPlayerCountEl.textContent = `Players: ${list.length}`;
+      dashPlayersEl.innerHTML = '';
+      for (const p of list) {
+        const chip = document.createElement('div');
+        chip.className = 'player-chip';
+        const av = document.createElement('span');
+        av.textContent = p.avatar || '🎮';
+        const nm = document.createElement('span');
+        nm.className = 'chip-name';
+        nm.textContent = p.name;
+        const sc = document.createElement('span');
+        sc.className = 'chip-score';
+        sc.textContent = `${p.score || 0} PTS`;
+        chip.append(av, nm, sc);
+        dashPlayersEl.appendChild(chip);
+      }
+    }
+
+    async function loadQuizzes() {
+      const res = await fetch('/api/quizzes');
+      if (res.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
+      const data = await res.json();
+      hostUsername.textContent = data.user.username;
+      state.quizzes = data.quizzes;
+      state.activeQuizId = data.activeQuizId;
+      state.isActive = data.isActive;
+      renderQuizzes();
+    }
+
+    btnToggleLive.addEventListener('click', async () => {
+      await fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: !state.isActive })
+      });
+    });
+
+    document.getElementById('btn-add-question').addEventListener('click', () => addQuestionCard());
+
+    document.getElementById('create-quiz-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      createErrorEl.classList.add('hidden');
+      const title = document.getElementById('quiz-title-input').value.trim();
+      const difficulty = document.getElementById('quiz-difficulty-input').value;
+      const timePerQuestion = Number(document.getElementById('quiz-time-input').value) || 30;
+      const questions = Array.from(questionsContainer.querySelectorAll('.question-builder')).map((card) => ({
+        text: card.querySelector('.q-text').value.trim(),
+        options: Array.from(card.querySelectorAll('.q-opt')).map((i) => i.value.trim()),
+        correctIndex: Number(card.querySelector('.q-correct').value) || 0
+      }));
+
+      const res = await fetch('/api/quizzes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, difficulty, timePerQuestion, questions })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        createErrorEl.textContent = data.error || 'Failed to save quiz.';
+        createErrorEl.classList.remove('hidden');
+        return;
+      }
+      e.target.reset();
+      questionsContainer.innerHTML = '';
+      addQuestionCard(1);
+      showMessage(`Saved quiz "${data.quiz.title}".`);
+      loadQuizzes();
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/';
+    });
+
+    const events = new EventSource('/api/events');
+    events.addEventListener('lobby', (e) => {
+      try { renderLobby(JSON.parse(e.data)); } catch {}
+    });
+
+    document.getElementById('toggle-show-answers').addEventListener('change', (e) => {
+      fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ showCorrectAnswers: e.target.checked })
+      });
+    });
+    document.getElementById('toggle-self-start').addEventListener('change', (e) => {
+      fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ allowSelfStart: e.target.checked })
+      });
+    });
+    document.getElementById('toggle-late-join-dash').addEventListener('change', (e) => {
+      fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ allowLateJoin: e.target.checked })
+      });
+    });
+    document.getElementById('toggle-option-text-dash').addEventListener('change', (e) => {
+      fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ showOptionText: e.target.checked })
+      });
+    });
+    document.getElementById('toggle-host-controlled-dash').addEventListener('change', (e) => {
+      fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hostControlled: e.target.checked })
+      });
+    });
+    document.getElementById('toggle-auto-advance-dash').addEventListener('change', (e) => {
+      fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ autoAdvance: e.target.checked })
+      });
+    });
+    document.getElementById('select-lb-mode-dash').addEventListener('change', (e) => {
+      fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ leaderboardMode: e.target.value })
+      });
+    });
+
+    // QR Modal
+    const qrModal = document.getElementById('qr-modal');
+    const qrImg = document.getElementById('qr-img');
+    const qrFallback = document.getElementById('qr-fallback');
+    const qrUrlText = document.getElementById('qr-url-text');
+    const joinUrl = `${window.location.origin}/join`;
+
+    document.getElementById('btn-open-qr').addEventListener('click', () => {
+      qrUrlText.textContent = joinUrl;
+      qrFallback.classList.add('hidden');
+      qrImg.style.display = 'block';
+      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(joinUrl)}`;
+      qrModal.classList.remove('hidden');
+    });
+    qrImg.addEventListener('error', () => {
+      qrImg.style.display = 'none';
+      qrFallback.classList.remove('hidden');
+    });
+    document.getElementById('btn-close-qr').addEventListener('click', () => qrModal.classList.add('hidden'));
+    document.getElementById('btn-copy-join').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(joinUrl);
+        showMessage('Join link copied!');
+      } catch {
+        window.prompt('Copy this join link:', joinUrl);
+      }
+    });
+
+    addQuestionCard(1);
+    loadQuizzes();
+  </script>
+</body>
+</html>

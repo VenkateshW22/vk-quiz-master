@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Quiz Master</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js" defer></script>
+</head>
+<body>
+  <div class="page-shell" style="max-width: 520px; justify-content: center;">
+    <header style="text-align: center;">
+      <a class="brand" href="/" style="font-size: 1.2rem;">🎮 QUIZ MASTER</a>
+    </header>
+
+    <main>
+      <section class="hero-card">
+        <h1 class="title-lg" style="text-align: center;">HOST LOGIN</h1>
+        <p class="subtitle" style="text-align: center;">Sign in to create quizzes and launch live games.</p>
+
+        <form class="form-stack" id="login-form" novalidate>
+          <div id="login-error" class="alert-error hidden" role="alert"></div>
+
+          <div class="form-group">
+            <label class="form-label" for="login-username">Username or Email</label>
+            <input
+              class="form-input"
+              id="login-username"
+              name="username"
+              type="text"
+              autocomplete="username"
+              required
+              placeholder="e.g. host_user"
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="login-password">Password</label>
+            <input
+              class="form-input"
+              id="login-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              placeholder="Enter your password"
+            >
+          </div>
+
+          <button type="submit" class="btn btn-green btn-block" id="btn-submit">LOGIN</button>
+        </form>
+
+        <div class="auth-footer">
+          <a href="/register">Create Account</a>
+          <a href="/">Back to Home</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const form = document.getElementById('login-form');
+    const errorEl = document.getElementById('login-error');
+    const submitBtn = document.getElementById('btn-submit');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl.classList.add('hidden');
+      submitBtn.disabled = true;
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: document.getElementById('login-username').value,
+            password: document.getElementById('login-password').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Login failed.');
+        window.location.href = data.redirect || '/dashboard';
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.classList.remove('hidden');
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "quiz-master-clone",
+  "version": "1.0.0",
+  "description": "Real-time multiplayer quiz app with zero external dependencies",
+  "private": true,
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}

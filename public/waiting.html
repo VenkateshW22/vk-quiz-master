@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Master - Waiting Lobby</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/">🎮 QUIZ MASTER</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a class="nav-pill" href="/quiz">Play Now</a>
+        <a class="nav-pill" href="/login">Host Login</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="header-banner">
+        <h1 class="title-xl">WAITING LOBBY</h1>
+        <p class="subtitle" id="lobby-status-text">Get ready! Waiting for the host to start the next quiz.</p>
+      </section>
+
+      <section class="hero-card cyan-border" style="margin-top: 20px;">
+        <div class="player-highlight" id="my-player-card">
+          <div class="player-highlight-left">
+            <div class="avatar-circle" id="my-avatar">🎮</div>
+            <div>
+              <div style="font-size: 0.78rem; font-weight: 800; opacity: 0.75;">YOU ARE</div>
+              <div id="my-name" style="font-family: var(--font-display); font-size: clamp(0.85rem, 2.5vw, 1.15rem);">GUEST PLAYER</div>
+            </div>
+          </div>
+          <span class="badge green" style="background: #041d0f;">✓ READY</span>
+        </div>
+
+        <div style="margin-top: 24px;">
+          <h2 class="title-lg" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <span>👥 CONNECTED PLAYERS</span>
+            <span class="badge gold" id="player-count">0</span>
+          </h2>
+          <!-- Fixed DOM container that was missing in the original app -->
+          <div class="players-grid" id="players-list" aria-live="polite"></div>
+          <p id="empty-players" class="subtitle" style="margin-top: 10px;">No players joined yet. <a href="/">Pick a name</a> to appear here!</p>
+        </div>
+
+        <div id="active-banner" class="alert-success hidden" style="margin-top: 20px; text-align: center;">
+          🎉 A quiz is live: <strong id="active-quiz-title">Quiz</strong>!
+        </div>
+
+        <div class="btn-row" style="margin-top: 22px;">
+          <a href="/quiz" class="btn btn-green btn-flex" id="btn-start-quiz">
+            ▶️ PLAY QUIZ
+          </a>
+          <button type="button" class="btn btn-red btn-flex" id="btn-leave">
+            ⬅️ LEAVE GAME
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const myId = sessionStorage.getItem('qm_player_id') || '';
+    const myName = sessionStorage.getItem('qm_player_name') || 'GUEST PLAYER';
+    const myAvatar = sessionStorage.getItem('qm_player_avatar') || '🎮';
+
+    document.getElementById('my-name').textContent = myName;
+    document.getElementById('my-avatar').textContent = myAvatar;
+
+    const playersListEl = document.getElementById('players-list');
+    const emptyPlayersEl = document.getElementById('empty-players');
+    const playerCountEl = document.getElementById('player-count');
+    const statusTextEl = document.getElementById('lobby-status-text');
+    const activeBannerEl = document.getElementById('active-banner');
+    const activeTitleEl = document.getElementById('active-quiz-title');
+    const startBtn = document.getElementById('btn-start-quiz');
+
+    function renderLobby(state) {
+      const list = Array.isArray(state.players) ? state.players : [];
+      playerCountEl.textContent = String(list.length);
+      playersListEl.innerHTML = '';
+
+      if (list.length === 0) {
+        emptyPlayersEl.classList.remove('hidden');
+      } else {
+        emptyPlayersEl.classList.add('hidden');
+        for (const p of list) {
+          const card = document.createElement('div');
+          card.className = 'player-chip';
+          const avatar = document.createElement('span');
+          avatar.textContent = p.avatar || '🎮';
+          avatar.style.fontSize = '1.35rem';
+
+          const name = document.createElement('span');
+          name.className = 'chip-name';
+          name.textContent = p.name + (p.id === myId ? ' (You)' : '');
+
+          const score = document.createElement('span');
+          score.className = 'chip-score';
+          score.textContent = `${p.score || 0} PTS`;
+
+          card.append(avatar, name, score);
+          playersListEl.appendChild(card);
+        }
+      }
+
+      if (state.isActive) {
+        statusTextEl.textContent = `Live quiz active: ${state.quizTitle} (${state.totalQuestions} questions).`;
+        activeTitleEl.textContent = state.quizTitle;
+        activeBannerEl.classList.remove('hidden');
+        startBtn.href = '/quiz?mode=live';
+        startBtn.classList.remove('hidden');
+        if (myId) {
+          window.location.href = '/quiz?mode=live';
+        }
+      } else {
+        activeBannerEl.classList.add('hidden');
+        if (state.allowSelfStart) {
+          statusTextEl.textContent = `Next up: ${state.quizTitle} (${state.totalQuestions} questions). You can wait for the host or start now.`;
+          startBtn.href = '/quiz';
+          startBtn.classList.remove('hidden');
+        } else {
+          statusTextEl.textContent = `Next up: ${state.quizTitle} (${state.totalQuestions} questions). Waiting for the host to start the quiz...`;
+          startBtn.classList.add('hidden');
+        }
+      }
+    }
+
+    const events = new EventSource('/api/events');
+    events.addEventListener('lobby', (e) => {
+      try {
+        renderLobby(JSON.parse(e.data));
+      } catch {
+        // Ignore malformed event payloads
+      }
+    });
+
+    document.getElementById('btn-leave').addEventListener('click', async () => {
+      if (!window.confirm('Are you sure you want to leave the game?')) return;
+      if (myId) {
+        try {
+          await fetch('/api/players/leave', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: myId })
+          });
+        } catch {
+          // Proceed back home even if offline
+        }
+        sessionStorage.removeItem('qm_player_id');
+        sessionStorage.removeItem('qm_player_name');
+        sessionStorage.removeItem('qm_player_avatar');
+      }
+      window.location.href = '/';
+    });
+  </script>
+</body>
+</html>

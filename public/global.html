@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Master - Global Arena</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/">🎮 QUIZ MASTER</a>
+      <nav class="nav-links" aria-label="Global Arena">
+        <a class="nav-pill" href="/library">Library</a>
+        <a class="nav-pill" href="/waiting">Lobby</a>
+        <a class="nav-pill" href="/profile">Profile</a>
+      </nav>
+    </header>
+
+    <main style="display: flex; flex-direction: column; gap: 20px;">
+      <section class="header-banner">
+        <h1 class="title-xl">GLOBAL ARENA</h1>
+        <p class="subtitle">Attempt public quizzes instantly and track total attempts.</p>
+        <div class="meta-row">
+          <span class="badge gold" id="ga-total-quizzes">TOTAL QUIZZES: 0</span>
+          <span class="badge green" id="ga-total-attempts">TOTAL ATTEMPTS: 0</span>
+        </div>
+      </section>
+
+      <section class="panel-card cyan-border">
+        <label for="ga-search" class="hidden">Search global quizzes</label>
+        <input class="form-input" id="ga-search" type="search" placeholder="Search global quizzes...">
+        <div class="dashboard-grid" id="ga-grid" style="margin-top: 18px;"></div>
+        <p id="ga-empty" class="subtitle hidden" style="margin-top: 16px; text-align: center;">No public quizzes match your search.</p>
+
+        <div class="btn-row" id="ga-pagination" style="margin-top: 20px;">
+          <button type="button" class="btn" id="btn-prev" style="padding: 8px 14px; min-height: auto;">« PREV</button>
+          <span class="badge gold" id="page-indicator">PAGE 1 / 1</span>
+          <button type="button" class="btn" id="btn-next" style="padding: 8px 14px; min-height: auto;">NEXT »</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const PAGE_SIZE = 6;
+    let quizzes = [];
+    let page = 1;
+
+    const searchEl = document.getElementById('ga-search');
+    const gridEl = document.getElementById('ga-grid');
+    const emptyEl = document.getElementById('ga-empty');
+    const totalQEl = document.getElementById('ga-total-quizzes');
+    const totalAEl = document.getElementById('ga-total-attempts');
+    const pageIndicator = document.getElementById('page-indicator');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+
+    function render() {
+      const q = searchEl.value.trim().toLowerCase();
+      const filtered = quizzes.filter((item) =>
+        !q ||
+        item.title.toLowerCase().includes(q) ||
+        (item.description || '').toLowerCase().includes(q) ||
+        (item.owner || '').toLowerCase().includes(q)
+      );
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      page = Math.min(page, totalPages);
+      const slice = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+      gridEl.innerHTML = '';
+      emptyEl.classList.toggle('hidden', slice.length > 0);
+      pageIndicator.textContent = `PAGE ${page} / ${totalPages}`;
+      btnPrev.disabled = page <= 1;
+      btnNext.disabled = page >= totalPages;
+
+      for (const item of slice) {
+        const card = document.createElement('article');
+        card.className = 'quiz-item';
+
+        const header = document.createElement('div');
+        header.style.display = 'flex';
+        header.style.justifyContent = 'space-between';
+        header.style.gap = '8px';
+        header.style.alignItems = 'center';
+
+        const live = document.createElement('span');
+        live.className = 'badge green';
+        live.style.padding = '3px 8px';
+        live.style.fontSize = '0.72rem';
+        live.textContent = '● LIVE';
+
+        const counts = document.createElement('span');
+        counts.className = 'badge gold';
+        counts.style.padding = '3px 8px';
+        counts.style.fontSize = '0.72rem';
+        counts.textContent = `${item.totalQuestions} Q · ${item.attemptCount} attempts`;
+
+        header.append(live, counts);
+
+        const title = document.createElement('h2');
+        title.style.margin = '0';
+        title.style.fontSize = '1.05rem';
+        title.style.color = 'var(--gold)';
+        title.textContent = item.title;
+
+        const desc = document.createElement('p');
+        desc.className = 'subtitle';
+        desc.style.fontSize = '0.88rem';
+        desc.textContent = item.description || `By ${item.owner} · ${item.difficulty}`;
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'btn btn-green btn-block';
+        playBtn.textContent = '▶ ATTEMPT NOW';
+        playBtn.addEventListener('click', async () => {
+          await fetch(`/api/quizzes/${encodeURIComponent(item.id)}/attempt`, { method: 'POST' }).catch(() => {});
+          window.location.href = `/quiz?id=${encodeURIComponent(item.id)}`;
+        });
+
+        card.append(header, title, desc, playBtn);
+        gridEl.appendChild(card);
+      }
+    }
+
+    searchEl.addEventListener('input', () => { page = 1; render(); });
+    btnPrev.addEventListener('click', () => { if (page > 1) { page--; render(); } });
+    btnNext.addEventListener('click', () => { page++; render(); });
+
+    fetch('/api/global-quizzes')
+      .then((r) => r.json())
+      .then((data) => {
+        quizzes = data.quizzes || [];
+        totalQEl.textContent = `TOTAL QUIZZES: ${quizzes.length}`;
+        totalAEl.textContent = `TOTAL ATTEMPTS: ${data.totalAttempts || 0}`;
+        render();
+      });
+  </script>
+</body>
+</html>

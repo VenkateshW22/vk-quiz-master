@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuizMaster — Presenter</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/dashboard"><span class="brand-mark">Q</span><span>QuizPresenter.</span></a>
+      <nav class="nav-links" aria-label="Presenter">
+        <span class="badge gold" id="presenter-timer">⏱️ <span id="timer-val">--</span>s</span>
+        <span class="badge" id="answered-badge" aria-live="polite">Answered: 0/0</span>
+        <a class="nav-pill" href="/leaderboard" target="_blank" rel="noopener">Leaderboard</a>
+        <a class="nav-pill" href="/dashboard">Lobby</a>
+      </nav>
+    </header>
+
+    <main style="display: flex; flex-direction: column; gap: 18px;">
+      <section class="alert-success hidden" id="all-answered-banner" role="status" style="text-align: center; font-size: 1rem;">
+        ✅ <strong>All participants have answered!</strong> <span id="auto-adv-note"></span>
+      </section>
+
+      <section class="header-banner">
+        <h1 class="title-xl" id="p-quiz-title">QUIZ IN PROGRESS</h1>
+        <div class="meta-row">
+          <span class="badge" id="p-progress">Question: 1/1</span>
+          <span class="badge green" id="p-answered-count">0 / 0 Answered</span>
+          <label class="badge gold" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-late-join" checked> Mid-Game Joins
+          </label>
+          <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-show-answers-p" checked> Show Answers
+          </label>
+          <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-option-text-p" checked> Option Text
+          </label>
+          <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-host-controlled-p" checked> Host-Controlled
+          </label>
+          <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-auto-advance-p"> Auto-Advance
+          </label>
+          <label class="badge" style="gap: 6px;">
+            LB:
+            <select id="select-lb-mode-p" style="background: transparent; color: inherit; border: 1px solid var(--border-subtle); font-weight: 800; font-size: 0.72rem;">
+              <option value="after_quiz">After Quiz</option>
+              <option value="after_each">After Each Q</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <!-- Question View -->
+      <section class="panel-card cyan-border" id="p-question-card">
+        <h2 class="question-text" id="p-question-text">Loading question...</h2>
+        <div class="options-grid" id="p-options-grid"></div>
+        <div class="btn-row" style="justify-content: flex-end; margin-top: 20px;">
+          <button type="button" class="btn btn-cyan" id="btn-reveal">👁️ REVEAL ANSWER</button>
+          <button type="button" class="btn btn-green" id="btn-next">NEXT ➤</button>
+        </div>
+      </section>
+
+      <!-- Animated Leaderboard Overlay (between questions or at quiz end) -->
+      <section class="panel-card confetti-stage hidden" id="p-lb-card">
+        <div style="text-align: center;">
+          <span class="qm-pill"><span class="status-dot"></span><span id="p-lb-tag">STANDINGS</span></span>
+          <h2 class="title-xl" id="p-lb-heading" style="margin-top: 4px;">LEADERBOARD</h2>
+        </div>
+        <div id="p-podium" class="podium-wrap hidden"></div>
+        <div id="p-lb-list" class="lb-list"></div>
+        <div class="btn-row" style="margin-top: 20px;">
+          <button type="button" class="btn btn-primary" id="btn-lb-continue">NEXT QUESTION ➤</button>
+          <a href="/dashboard" class="btn hidden" id="btn-lb-done">BACK TO LOBBY</a>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="title-lg">PARTICIPANT STATUS</h2>
+        <div class="players-grid" id="p-players-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const OPTION_KEYS = ['▲', '◆', '●', '■'];
+    let quiz = null;
+    let qIndex = 0;
+    let revealed = false;
+    let timeLeft = 30;
+    let timerId = null;
+    let autoAdvance = false;
+    let leaderboardMode = 'after_quiz';
+    let lastPlayers = [];
+    let autoAdvancing = false;
+    let showingLb = false;
+    let isFinalLb = false;
+    let autoTimeoutId = null;
+
+    const timerBadge = document.getElementById('presenter-timer');
+    const timerVal = document.getElementById('timer-val');
+    const answeredBadge = document.getElementById('answered-badge');
+    const answeredCountBadge = document.getElementById('p-answered-count');
+    const allAnsweredBanner = document.getElementById('all-answered-banner');
+    const autoAdvNote = document.getElementById('auto-adv-note');
+    const pQuizTitle = document.getElementById('p-quiz-title');
+    const pProgress = document.getElementById('p-progress');
+    const pQuestionCard = document.getElementById('p-question-card');
+    const pQuestionText = document.getElementById('p-question-text');
+    const pOptionsGrid = document.getElementById('p-options-grid');
+    const pPlayersGrid = document.getElementById('p-players-grid');
+    const pLbCard = document.getElementById('p-lb-card');
+    const pLbTag = document.getElementById('p-lb-tag');
+    const pLbHeading = document.getElementById('p-lb-heading');
+    const pPodium = document.getElementById('p-podium');
+    const pLbList = document.getElementById('p-lb-list');
+    const btnReveal = document.getElementById('btn-reveal');
+    const btnNext = document.getElementById('btn-next');
+    const btnLbContinue = document.getElementById('btn-lb-continue');
+    const btnLbDone = document.getElementById('btn-lb-done');
+
+    function clearAutoTimers() {
+      if (autoTimeoutId) { clearTimeout(autoTimeoutId); autoTimeoutId = null; }
+    }
+
+    function fireConfetti() {
+      const colors = ['#ff2e4c', '#10b981', '#f59e0b', '#ffffff', '#3b82f6'];
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.background = colors[i % colors.length];
+        piece.style.animationDelay = `${Math.random() * 0.7}s`;
+        piece.style.animationDuration = `${1.8 + Math.random() * 1.1}s`;
+        pLbCard.appendChild(piece);
+        setTimeout(() => piece.remove(), 3400);
+      }
+    }
+
+    function renderLeaderboardCard(isFinal) {
+      showingLb = true;
+      isFinalLb = isFinal;
+      pQuestionCard.classList.add('hidden');
+      pLbCard.classList.remove('hidden');
+      pLbTag.textContent = isFinal ? 'FINAL RESULTS' : `AFTER QUESTION ${qIndex + 1}`;
+      pLbHeading.textContent = isFinal ? '🏆 FINAL LEADERBOARD' : 'CURRENT STANDINGS';
+      btnLbContinue.classList.toggle('hidden', isFinal);
+      btnLbDone.classList.toggle('hidden', !isFinal);
+
+      pPodium.innerHTML = '';
+      pLbList.innerHTML = '';
+
+      if (lastPlayers.length === 0) {
+        pPodium.classList.add('hidden');
+        pLbList.innerHTML = '<p class="subtitle" style="text-align:center;">No players joined yet.</p>';
+        return;
+      }
+
+      const maxScore = Math.max(10, ...lastPlayers.map((p) => Number(p.score) || 0));
+      pPodium.classList.remove('hidden');
+      const order = [
+        lastPlayers[1] ? { rank: 2, p: lastPlayers[1] } : null,
+        { rank: 1, p: lastPlayers[0] },
+        lastPlayers[2] ? { rank: 3, p: lastPlayers[2] } : null
+      ].filter(Boolean);
+
+      for (const entry of order) {
+        const col = document.createElement('div');
+        col.className = `podium-col rank-${entry.rank}`;
+        col.innerHTML = `
+          <div class="podium-avatar">${entry.p.avatar || '🎮'}</div>
+          <div class="podium-name"></div>
+          <div class="podium-pts">${entry.p.score || 0} PTS</div>
+          <div class="podium-block">#${entry.rank}</div>
+        `;
+        col.querySelector('.podium-name').textContent = entry.p.name;
+        pPodium.appendChild(col);
+      }
+
+      lastPlayers.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'lb-row' + (idx === 0 ? ' top-row' : '');
+        row.style.animationDelay = `${idx * 0.06}s`;
+
+        const bar = document.createElement('div');
+        bar.className = 'lb-bar';
+        bar.style.width = `${Math.round(((Number(p.score) || 0) / maxScore) * 100)}%`;
+
+        const rank = document.createElement('span');
+        rank.className = 'lb-rank';
+        rank.textContent = `#${idx + 1}`;
+
+        const av = document.createElement('span');
+        av.textContent = p.avatar || '🎮';
+
+        const name = document.createElement('span');
+        name.style.fontWeight = '800';
+        name.textContent = p.name;
+
+        const score = document.createElement('span');
+        score.className = 'lb-score';
+        score.textContent = `${p.score || 0} PTS`;
+
+        row.append(bar, rank, av, name, score);
+        pLbList.appendChild(row);
+      });
+
+      fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ showingLeaderboard: true })
+      }).catch(() => {});
+
+      if (isFinal) {
+        fireConfetti();
+        fetch('/api/host/question', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ index: quiz.questions.length })
+        }).catch(() => {});
+      }
+    }
+
+    function advancePastQuestion() {
+      clearAutoTimers();
+      if (!quiz) return;
+      const hasNext = qIndex + 1 < quiz.questions.length;
+      if (!hasNext) {
+        if (leaderboardMode !== 'off') {
+          renderLeaderboardCard(true);
+        } else {
+          fetch('/api/host/question', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ index: quiz.questions.length })
+          }).catch(() => {});
+          window.location.href = '/dashboard';
+        }
+        return;
+      }
+
+      if (leaderboardMode === 'after_each' && !showingLb) {
+        renderLeaderboardCard(false);
+        if (autoAdvance) {
+          autoTimeoutId = setTimeout(() => {
+            qIndex++;
+            renderQuestion();
+          }, 3500);
+        }
+        return;
+      }
+
+      qIndex++;
+      renderQuestion();
+    }
+
+    function triggerAutoAdvance(reason) {
+      if (!autoAdvance || autoAdvancing || showingLb || !quiz) return;
+      autoAdvancing = true;
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      autoAdvNote.textContent = `Auto-advancing (${reason})...`;
+      revealCorrect();
+      autoTimeoutId = setTimeout(() => {
+        advancePastQuestion();
+      }, 1400);
+    }
+
+    function startTimer() {
+      if (timerId) clearInterval(timerId);
+      timeLeft = Math.max(5, Number(quiz.timePerQuestion) || 30);
+      timerVal.textContent = String(timeLeft);
+      timerBadge.classList.remove('warning');
+      timerBadge.classList.add('gold');
+      timerId = setInterval(() => {
+        timeLeft = Math.max(0, timeLeft - 1);
+        timerVal.textContent = String(timeLeft);
+        timerBadge.classList.toggle('warning', timeLeft <= 10);
+        timerBadge.classList.toggle('gold', timeLeft > 10);
+        if (timeLeft === 0) {
+          clearInterval(timerId);
+          timerId = null;
+          if (autoAdvance) triggerAutoAdvance('time expired');
+        }
+      }, 1000);
+    }
+
+    function renderQuestion() {
+      if (!quiz) return;
+      clearAutoTimers();
+      autoAdvancing = false;
+      showingLb = false;
+      revealed = false;
+      autoAdvNote.textContent = '';
+
+      pLbCard.classList.add('hidden');
+      pQuestionCard.classList.remove('hidden');
+
+      const q = quiz.questions[qIndex];
+      const total = quiz.questions.length;
+      pQuizTitle.textContent = quiz.title.toUpperCase();
+      pProgress.textContent = `Question: ${qIndex + 1}/${total}`;
+      pQuestionText.textContent = q.text;
+      btnNext.textContent = qIndex + 1 < total ? 'NEXT ➤' : 'FINISH';
+      pOptionsGrid.innerHTML = '';
+
+      q.options.forEach((opt, idx) => {
+        const div = document.createElement('div');
+        div.className = 'option-btn';
+        div.style.cursor = 'default';
+        const key = document.createElement('span');
+        key.className = 'option-key';
+        key.textContent = OPTION_KEYS[idx];
+        const label = document.createElement('span');
+        label.textContent = opt;
+        div.append(key, label);
+        pOptionsGrid.appendChild(div);
+      });
+
+      fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ showingLeaderboard: false })
+      }).catch(() => {});
+      fetch('/api/host/question', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ index: qIndex })
+      }).catch(() => {});
+
+      startTimer();
+    }
+
+    async function revealCorrect() {
+      if (!quiz || revealed) return;
+      revealed = true;
+      try {
+        const res = await fetch('/api/host/reveal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ questionIndex: qIndex })
+        });
+        const data = await res.json();
+        const cards = pOptionsGrid.querySelectorAll('.option-btn');
+        cards.forEach((card, idx) => {
+          if (idx === data.correctIndex) card.classList.add('correct');
+        });
+      } catch {}
+    }
+
+    function renderLobby(state) {
+      lastPlayers = Array.isArray(state.players) ? state.players : [];
+      const total = Number(state.totalPlayers) || 0;
+      const answered = Number(state.answeredCount) || 0;
+      answeredBadge.textContent = `Answered: ${answered}/${total}`;
+      answeredCountBadge.textContent = `${answered} / ${total} Answered`;
+
+      const lateToggle = document.getElementById('toggle-late-join');
+      const answersToggle = document.getElementById('toggle-show-answers-p');
+      const optTextToggle = document.getElementById('toggle-option-text-p');
+      const hostCtrlToggle = document.getElementById('toggle-host-controlled-p');
+      const autoAdvToggle = document.getElementById('toggle-auto-advance-p');
+      const lbSelect = document.getElementById('select-lb-mode-p');
+      if (typeof state.allowLateJoin === 'boolean' && lateToggle) lateToggle.checked = state.allowLateJoin;
+      if (typeof state.showCorrectAnswers === 'boolean' && answersToggle) answersToggle.checked = state.showCorrectAnswers;
+      if (typeof state.showOptionText === 'boolean' && optTextToggle) optTextToggle.checked = state.showOptionText;
+      if (typeof state.hostControlled === 'boolean' && hostCtrlToggle) hostCtrlToggle.checked = state.hostControlled;
+      if (typeof state.autoAdvance === 'boolean' && autoAdvToggle) {
+        autoAdvToggle.checked = state.autoAdvance;
+        autoAdvance = state.autoAdvance;
+      }
+      if (state.leaderboardMode && lbSelect) {
+        lbSelect.value = state.leaderboardMode;
+        leaderboardMode = state.leaderboardMode;
+      }
+
+      const allDone = Boolean(state.allAnswered);
+      allAnsweredBanner.classList.toggle('hidden', !allDone || showingLb);
+      answeredBadge.classList.toggle('green', allDone);
+      btnNext.classList.toggle('btn-pink', allDone);
+
+      if (allDone && autoAdvance && !autoAdvancing && !showingLb && quiz) {
+        triggerAutoAdvance('all answered');
+      }
+
+      pPlayersGrid.innerHTML = '';
+      for (const p of lastPlayers) {
+        const chip = document.createElement('div');
+        chip.className = 'player-chip';
+        chip.style.borderColor = p.answeredCurrent ? 'var(--green)' : 'var(--border-subtle)';
+        const av = document.createElement('span');
+        av.textContent = p.avatar || '🎮';
+        const nm = document.createElement('span');
+        nm.className = 'chip-name';
+        nm.textContent = p.name;
+        const st = document.createElement('span');
+        st.className = 'chip-score';
+        st.style.color = p.answeredCurrent ? 'var(--green)' : 'var(--ink-muted)';
+        st.textContent = `${p.score || 0} PTS • ${p.answeredCurrent ? '✓' : '…'}`;
+        chip.append(av, nm, st);
+        pPlayersGrid.appendChild(chip);
+      }
+    }
+
+    function sendSetting(patch) {
+      fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      }).catch(() => {});
+    }
+
+    document.getElementById('toggle-late-join').addEventListener('change', (e) => sendSetting({ allowLateJoin: e.target.checked }));
+    document.getElementById('toggle-show-answers-p').addEventListener('change', (e) => sendSetting({ showCorrectAnswers: e.target.checked }));
+    document.getElementById('toggle-option-text-p').addEventListener('change', (e) => sendSetting({ showOptionText: e.target.checked }));
+    document.getElementById('toggle-host-controlled-p').addEventListener('change', (e) => sendSetting({ hostControlled: e.target.checked }));
+    document.getElementById('toggle-auto-advance-p').addEventListener('change', (e) => {
+      autoAdvance = e.target.checked;
+      sendSetting({ autoAdvance });
+    });
+    document.getElementById('select-lb-mode-p').addEventListener('change', (e) => {
+      leaderboardMode = e.target.value;
+      sendSetting({ leaderboardMode });
+    });
+
+    btnReveal.addEventListener('click', revealCorrect);
+    btnNext.addEventListener('click', advancePastQuestion);
+    btnLbContinue.addEventListener('click', () => {
+      clearAutoTimers();
+      qIndex++;
+      renderQuestion();
+    });
+
+    const events = new EventSource('/api/events');
+    events.addEventListener('lobby', (e) => {
+      try { renderLobby(JSON.parse(e.data)); } catch {}
+    });
+
+    fetch('/api/quiz/active')
+      .then((r) => r.json())
+      .then((data) => {
+        quiz = data.quiz;
+        renderQuestion();
+      });
+  </script>
+</body>
+</html>

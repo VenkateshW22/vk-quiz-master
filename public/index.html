@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuizMaster — Live Quizzes, Zero Friction</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-mark">Q</span><span>QuizMaster.</span></a>
+      <nav class="nav-links" id="main-nav" aria-label="Primary">
+        <span class="status-chip"><span class="status-dot"></span>LIVE READY</span>
+        <a class="nav-pill" href="/global">Arena</a>
+        <a class="nav-pill" href="/quiz">Solo</a>
+        <a class="nav-pill" href="/login">Host Login</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="qm-hero-center" id="hero-section">
+        <span class="qm-pill"><span class="status-dot"></span>Real-Time Multiplayer Quizzes</span>
+        <h1 class="qm-hero-title">Run live quizzes. <span>Instantly.</span></h1>
+        <p class="qm-hero-sub">
+          Spin a player handle, jump into the lobby from any phone, and see answers lock in live with zero setup.
+        </p>
+      </section>
+
+      <section class="qm-hero-center hidden" id="join-only-header" style="padding-bottom: 0;">
+        <span class="qm-pill"><span class="status-dot"></span>Join Live Quiz</span>
+        <h1 class="qm-hero-title" style="font-size: clamp(2rem, 5vw, 3rem);">Pick your <span>name.</span></h1>
+        <p class="qm-hero-sub">Generate a player handle and join the lobby.</p>
+      </section>
+
+      <section class="entry-console" aria-labelledby="console-heading">
+        <div class="entry-display" id="slot-box" aria-live="polite">
+          <div class="entry-avatar-box" id="slot-avatar">🎲</div>
+          <div class="entry-meta">
+            <div class="entry-label" id="console-heading">Player Identity • Up to 3 rolls</div>
+            <div class="slot-name" id="slot-name">READY TO ROLL</div>
+            <div class="dots-row" aria-label="Tries used" style="justify-content: flex-start; margin: 10px 0 0;">
+              <span class="try-dot" id="dot-1" title="Roll 1"></span>
+              <span class="try-dot" id="dot-2" title="Roll 2"></span>
+              <span class="try-dot" id="dot-3" title="Roll 3"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="entry-controls">
+          <div id="actions-initial">
+            <button type="button" class="btn btn-primary btn-block" id="btn-generate">
+              GENERATE NAME →
+            </button>
+          </div>
+          <div class="btn-row hidden" id="actions-rolled" style="flex-direction: column;">
+            <button type="button" class="btn btn-primary btn-block" id="btn-join">
+              JOIN LOBBY →
+            </button>
+            <button type="button" class="btn btn-block" id="btn-retry">
+              ROLL AGAIN (2)
+            </button>
+          </div>
+          <div id="error-box" class="alert-error hidden" role="alert"></div>
+        </div>
+      </section>
+
+      <section class="bento-two" id="bento-section" aria-label="Explore QuizMaster">
+        <article class="bento-card accent-outline">
+          <span class="bento-tag">For Hosts &amp; Classrooms</span>
+          <h2 class="title-lg" style="margin: 0;">Build, project, and pace live</h2>
+          <p class="subtitle">
+            Create custom quizzes in your library, share a scannable QR code, track <strong>Answered X/Y</strong> in real time, and reveal answers securely.
+          </p>
+          <div class="btn-row" style="justify-content: flex-start; margin-top: auto; padding-top: 8px;">
+            <a href="/login" class="btn btn-primary">HOST LOGIN</a>
+            <a href="/register" class="btn">CREATE ACCOUNT</a>
+          </div>
+        </article>
+
+        <article class="bento-card">
+          <span class="bento-tag">For Players &amp; Self-Study</span>
+          <h2 class="title-lg" style="margin: 0;">Jump straight into Global Arena</h2>
+          <p class="subtitle">
+            Browse community quizzes, search by topic, and test yourself solo with resetting per-question timers and server-side grading.
+          </p>
+          <div class="btn-row" style="justify-content: flex-start; margin-top: auto; padding-top: 8px;">
+            <a href="/global" class="btn">BROWSE ARENA →</a>
+            <a href="/quiz" class="btn">QUICK PLAY</a>
+          </div>
+        </article>
+      </section>
+
+      <section class="flow-steps" id="flow-section" aria-label="How it works">
+        <div class="flow-step">
+          <span class="flow-num">01</span>
+          <span class="flow-text">Roll your player name (up to 3 tries)</span>
+        </div>
+        <div class="flow-step">
+          <span class="flow-num">02</span>
+          <span class="flow-text">Wait in the live SSE lobby or scan QR</span>
+        </div>
+        <div class="flow-step">
+          <span class="flow-num">03</span>
+          <span class="flow-text">Answer live with instant grading</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const isJoinOnly = window.location.pathname === '/join' || new URLSearchParams(window.location.search).get('join') === '1';
+    if (isJoinOnly) {
+      document.getElementById('main-nav')?.classList.add('hidden');
+      document.getElementById('hero-section')?.classList.add('hidden');
+      document.getElementById('bento-section')?.classList.add('hidden');
+      document.getElementById('flow-section')?.classList.add('hidden');
+      document.getElementById('join-only-header')?.classList.remove('hidden');
+      const brand = document.querySelector('a.brand');
+      if (brand) brand.setAttribute('href', '/join');
+    }
+
+    const MAX_TRIES = 3;
+    let tries = 0;
+    let currentPlayer = null;
+
+    const slotBox = document.getElementById('slot-box');
+    const slotAvatar = document.getElementById('slot-avatar');
+    const slotName = document.getElementById('slot-name');
+    const actionsInitial = document.getElementById('actions-initial');
+    const actionsRolled = document.getElementById('actions-rolled');
+    const btnGenerate = document.getElementById('btn-generate');
+    const btnRetry = document.getElementById('btn-retry');
+    const btnJoin = document.getElementById('btn-join');
+    const errorBox = document.getElementById('error-box');
+
+    const previewWords = ['COSMIC FOX 42', 'NEON NINJA 07', 'HYPER WOLF 88', 'TURBO HAWK 19', 'PIXEL BEAR 64'];
+
+    function updateDots() {
+      for (let i = 1; i <= MAX_TRIES; i++) {
+        document.getElementById(`dot-${i}`).classList.toggle('used', i <= tries);
+      }
+    }
+
+    async function rollName() {
+      if (tries >= MAX_TRIES) return;
+      errorBox.classList.add('hidden');
+      btnGenerate.disabled = true;
+      btnRetry.disabled = true;
+      btnJoin.disabled = true;
+      slotBox.classList.add('rolling');
+
+      let step = 0;
+      const anim = setInterval(() => {
+        slotName.textContent = previewWords[step % previewWords.length];
+        step++;
+      }, 60);
+
+      try {
+        const [res] = await Promise.all([
+          fetch('/api/generate-name'),
+          new Promise((r) => setTimeout(r, 380))
+        ]);
+        const data = await res.json();
+        clearInterval(anim);
+        tries++;
+        currentPlayer = { name: data.name, avatar: data.avatar };
+        slotAvatar.textContent = data.avatar;
+        slotName.textContent = data.name;
+        slotBox.classList.remove('rolling');
+        updateDots();
+
+        actionsInitial.classList.add('hidden');
+        actionsRolled.classList.remove('hidden');
+
+        const remaining = MAX_TRIES - tries;
+        if (remaining > 0) {
+          btnRetry.classList.remove('hidden');
+          btnRetry.textContent = `ROLL AGAIN (${remaining})`;
+        } else {
+          btnRetry.classList.add('hidden');
+        }
+      } catch {
+        clearInterval(anim);
+        slotBox.classList.remove('rolling');
+        errorBox.textContent = 'Could not generate a name right now.';
+        errorBox.classList.remove('hidden');
+      } finally {
+        btnGenerate.disabled = false;
+        btnRetry.disabled = false;
+        btnJoin.disabled = false;
+      }
+    }
+
+    async function joinGame() {
+      if (!currentPlayer) return;
+      btnJoin.disabled = true;
+      errorBox.classList.add('hidden');
+      try {
+        const existingId = sessionStorage.getItem('qm_player_id') || '';
+        const res = await fetch('/api/players/join', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: existingId,
+            name: currentPlayer.name,
+            avatar: currentPlayer.avatar
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to join game');
+
+        sessionStorage.setItem('qm_player_id', data.player.id);
+        sessionStorage.setItem('qm_player_name', data.player.name);
+        sessionStorage.setItem('qm_player_avatar', data.player.avatar);
+        window.location.href = '/waiting';
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.classList.remove('hidden');
+        btnJoin.disabled = false;
+      }
+    }
+
+    btnGenerate.addEventListener('click', rollName);
+    btnRetry.addEventListener('click', rollName);
+    btnJoin.addEventListener('click', joinGame);
+  </script>
+</body>
+</html>
