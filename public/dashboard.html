@@ -50,6 +50,9 @@
             <input type="checkbox" id="toggle-question-text-dash" checked> Show Question on Player Screens
           </label>
           <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-show-score-dash" checked> Show Score to Players
+          </label>
+          <label class="badge" style="cursor: pointer;">
             <input type="checkbox" id="toggle-host-controlled-dash" checked> Host-Controlled Flow
           </label>
           <label class="badge" style="cursor: pointer;">
@@ -272,6 +275,7 @@
       const tLateJoin = document.getElementById('toggle-late-join-dash');
       const tOptText = document.getElementById('toggle-option-text-dash');
       const tQText = document.getElementById('toggle-question-text-dash');
+      const tShowScore = document.getElementById('toggle-show-score-dash');
       const tHostCtrl = document.getElementById('toggle-host-controlled-dash');
       const tAutoAdv = document.getElementById('toggle-auto-advance-dash');
       const tReplay = document.getElementById('toggle-allow-replay-dash');
@@ -282,6 +286,7 @@
       if (typeof lobby.allowLateJoin === 'boolean' && tLateJoin) tLateJoin.checked = lobby.allowLateJoin;
       if (typeof lobby.showOptionText === 'boolean' && tOptText) tOptText.checked = lobby.showOptionText;
       if (typeof lobby.showQuestionText === 'boolean' && tQText) tQText.checked = lobby.showQuestionText;
+      if (typeof lobby.showScoreToPlayers === 'boolean' && tShowScore) tShowScore.checked = lobby.showScoreToPlayers;
       if (typeof lobby.hostControlled === 'boolean' && tHostCtrl) tHostCtrl.checked = lobby.hostControlled;
       if (typeof lobby.autoAdvance === 'boolean' && tAutoAdv) tAutoAdv.checked = lobby.autoAdvance;
       if (typeof lobby.allowReplay === 'boolean' && tReplay) tReplay.checked = lobby.allowReplay;
@@ -415,6 +420,13 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ showQuestionText: e.target.checked })
+      });
+    });
+    document.getElementById('toggle-show-score-dash').addEventListener('change', (e) => {
+      fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ showScoreToPlayers: e.target.checked })
       });
     });
     document.getElementById('toggle-host-controlled-dash').addEventListener('change', (e) => {

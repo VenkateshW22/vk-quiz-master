@@ -122,6 +122,7 @@
           <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-show-answers-p" checked> Show Correct Answers</label>
           <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-option-text-p" checked> Show Option Text</label>
           <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-question-text-p" checked> Show Question Text</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-show-score-p" checked> Show Score to Players</label>
           <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-host-controlled-p" checked> Host-Controlled Flow</label>
           <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-auto-advance-p"> Auto-Advance</label>
           <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-allow-replay-p" checked> Allow Replay</label>
@@ -472,6 +473,7 @@
         ['toggle-show-answers-p', state.showCorrectAnswers],
         ['toggle-option-text-p', state.showOptionText],
         ['toggle-question-text-p', state.showQuestionText],
+        ['toggle-show-score-p', state.showScoreToPlayers],
         ['toggle-host-controlled-p', state.hostControlled],
         ['toggle-auto-advance-p', state.autoAdvance],
         ['toggle-allow-replay-p', state.allowReplay],
@@ -529,6 +531,7 @@
     document.getElementById('toggle-show-answers-p').addEventListener('change', (e) => sendSetting({ showCorrectAnswers: e.target.checked }));
     document.getElementById('toggle-option-text-p').addEventListener('change', (e) => sendSetting({ showOptionText: e.target.checked }));
     document.getElementById('toggle-question-text-p').addEventListener('change', (e) => sendSetting({ showQuestionText: e.target.checked }));
+    document.getElementById('toggle-show-score-p').addEventListener('change', (e) => sendSetting({ showScoreToPlayers: e.target.checked }));
     document.getElementById('toggle-host-controlled-p').addEventListener('change', (e) => sendSetting({ hostControlled: e.target.checked }));
     document.getElementById('toggle-auto-advance-p').addEventListener('change', (e) => { autoAdvance = e.target.checked; sendSetting({ autoAdvance }); });
     document.getElementById('toggle-allow-replay-p').addEventListener('change', (e) => sendSetting({ allowReplay: e.target.checked }));

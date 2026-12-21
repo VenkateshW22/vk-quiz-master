@@ -19,7 +19,7 @@
     </header>
 
     <main>
-      <section class="header-banner">
+      <section class="header-banner" id="quiz-header-banner">
         <h1 class="title-xl" id="quiz-title">QUIZ TIME</h1>
         <div class="meta-row">
           <span class="badge" id="progress-badge">Question: -/-</span>
@@ -69,12 +69,14 @@
     const isLiveMode = new URLSearchParams(window.location.search).get('mode') === 'live';
     if (isLiveMode) {
       document.getElementById('quiz-lobby-link')?.classList.add('hidden');
+      document.getElementById('quiz-header-banner')?.classList.add('hidden');
       const qb = document.getElementById('quiz-brand');
       if (qb) qb.setAttribute('href', '#');
       qb?.addEventListener('click', (e) => e.preventDefault());
     }
     let showOptionText = true;
     let showQuestionText = true;
+    let showScoreToPlayers = true;
     let hostControlled = isLiveMode;
     let allowReplay = true;
 
@@ -122,9 +124,15 @@
       timerBadge.classList.toggle('gold', clamped > 10);
     }
 
+    function applyScoreVisibility() {
+      scoreBarEl.classList.toggle('hidden', !showScoreToPlayers || !resultsPanel.classList.contains('hidden'));
+      correctBadge.classList.toggle('hidden', !showScoreToPlayers);
+    }
+
     function syncScore() {
       scorePtsEl.textContent = `${score} PTS`;
       correctBadge.textContent = `Correct: ${correctCount}`;
+      applyScoreVisibility();
     }
 
     function startQuestionTimer() {
@@ -245,8 +253,9 @@
       progressBadge.textContent = `Question: ${currentIndex + 1}/${total}`;
       difficultyBadge.textContent = `Difficulty: ${quiz.difficulty || 'MEDIUM'}`;
       if (isLiveMode && !showQuestionText) {
-        questionText.textContent = `Look at the host screen for Question ${currentIndex + 1}!`;
+        questionText.classList.add('hidden');
       } else {
+        questionText.classList.remove('hidden');
         questionText.textContent = q.text;
       }
       feedbackBanner.className = 'feedback-banner hidden';
@@ -312,10 +321,16 @@
           if (a.getAttribute('href') !== '/leaderboard') a.classList.add('hidden');
         });
       }
-      finalScoreEl.textContent = `${score} PTS`;
-      finalSummaryEl.textContent = correctCount > 0 || score > 0
-        ? `Great job! You scored ${score} PTS across ${total} questions.`
-        : `Completed all ${total} questions.`;
+      if (!showScoreToPlayers) {
+        finalScoreEl.classList.add('hidden');
+        finalSummaryEl.textContent = `Quiz completed! You answered all ${total} questions.`;
+      } else {
+        finalScoreEl.classList.remove('hidden');
+        finalScoreEl.textContent = `${score} PTS`;
+        finalSummaryEl.textContent = correctCount > 0 || score > 0
+          ? `Great job! You scored ${score} PTS across ${total} questions.`
+          : `Completed all ${total} questions.`;
+      }
     }
 
     function restartQuiz() {
@@ -350,6 +365,10 @@
               const prevQText = showQuestionText;
               if (typeof state.showOptionText === 'boolean') showOptionText = state.showOptionText;
               if (typeof state.showQuestionText === 'boolean') showQuestionText = state.showQuestionText;
+              if (typeof state.showScoreToPlayers === 'boolean') {
+                showScoreToPlayers = state.showScoreToPlayers;
+                applyScoreVisibility();
+              }
               if (typeof state.hostControlled === 'boolean') hostControlled = state.hostControlled;
               if (typeof state.allowReplay === 'boolean') {
                 allowReplay = state.allowReplay;

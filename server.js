@@ -154,6 +154,7 @@ const activeGame = {
   allowSelfStart: false,
   showOptionText: true,
   showQuestionText: true,
+  showScoreToPlayers: true,
   hostControlled: true,
   allowCustomName: false,
   joinPin: '',
@@ -240,6 +241,7 @@ function getLobbyState() {
     allowSelfStart: activeGame.allowSelfStart,
     showOptionText: activeGame.showOptionText,
     showQuestionText: activeGame.showQuestionText,
+    showScoreToPlayers: activeGame.showScoreToPlayers,
     hostControlled: activeGame.hostControlled,
     allowCustomName: activeGame.allowCustomName,
     requirePin: Boolean(activeGame.joinPin),
@@ -506,9 +508,10 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         showCorrectAnswers: revealToPlayer,
+        showScoreToPlayers: activeGame.showScoreToPlayers,
         correct: revealToPlayer ? correct : null,
         correctIndex: revealToPlayer ? question.correctIndex : null,
-        score: player ? player.score : null,
+        score: activeGame.showScoreToPlayers && player ? player.score : null,
         lobby: getLobbyState()
       });
     }
@@ -788,6 +791,9 @@ const server = http.createServer(async (req, res) => {
       }
       if (typeof body.showQuestionText === 'boolean') {
         activeGame.showQuestionText = body.showQuestionText;
+      }
+      if (typeof body.showScoreToPlayers === 'boolean') {
+        activeGame.showScoreToPlayers = body.showScoreToPlayers;
       }
       if (typeof body.hostControlled === 'boolean') {
         activeGame.hostControlled = body.hostControlled;
