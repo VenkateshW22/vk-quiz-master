@@ -16,6 +16,7 @@
         <span class="badge gold" id="presenter-timer">⏱️ <span id="timer-val">--</span>s</span>
         <span class="badge" id="participants-badge" aria-live="polite">👥 0</span>
         <span class="badge" id="answered-badge" aria-live="polite">Answered: 0/0</span>
+        <button type="button" class="nav-pill" id="btn-open-qr-nav">📱 QR</button>
         <a class="nav-pill" href="/leaderboard" target="_blank" rel="noopener">Leaderboard</a>
         <a class="nav-pill" href="/dashboard">Lobby</a>
       </nav>
@@ -71,6 +72,7 @@
           <button type="button" class="btn btn-primary" id="btn-start-live" style="padding: 16px 28px; font-size: 0.92rem;">
             ▶️ START QUIZ FOR ALL PLAYERS
           </button>
+          <button type="button" class="btn btn-cyan" id="btn-open-qr-pre">📱 SHOW QR CODE</button>
           <a href="/dashboard" class="btn">BACK TO LOBBY</a>
         </div>
       </section>
@@ -105,6 +107,22 @@
         <div class="players-grid" id="p-players-grid"></div>
       </section>
     </main>
+  </div>
+
+  <!-- QR Code Join Modal -->
+  <div class="modal-backdrop hidden" id="p-qr-modal" role="dialog" aria-modal="true" aria-labelledby="p-qr-title">
+    <div class="modal-card" style="max-width: 420px; text-align: center;">
+      <div class="modal-header">
+        <h2 class="title-lg" id="p-qr-title" style="margin: 0;">SCAN TO JOIN</h2>
+        <button type="button" class="btn btn-red" id="btn-close-p-qr" style="padding: 6px 10px; min-height: auto;">✕</button>
+      </div>
+      <div class="qr-frame">
+        <img id="p-qr-img" alt="QR code to join QuizMaster" width="240" height="240" style="display: block;">
+        <p id="p-qr-fallback" class="hidden" style="color: #111; font-weight: 700; margin: 12px 0;">QR unavailable offline — use the link below.</p>
+      </div>
+      <p class="subtitle" id="p-qr-url" style="word-break: break-all; margin: 8px 0 14px;"></p>
+      <button type="button" class="btn btn-cyan btn-block" id="btn-copy-p-qr">📋 COPY JOIN LINK</button>
+    </div>
   </div>
 
   <script>
@@ -520,6 +538,37 @@
     const events = new EventSource('/api/events');
     events.addEventListener('lobby', (e) => {
       try { renderLobby(JSON.parse(e.data)); } catch {}
+    });
+
+    // QR Modal in Presenter Mode
+    const pQrModal = document.getElementById('p-qr-modal');
+    const pQrImg = document.getElementById('p-qr-img');
+    const pQrFallback = document.getElementById('p-qr-fallback');
+    const pQrUrl = document.getElementById('p-qr-url');
+    const pJoinUrl = `${window.location.origin}/join`;
+
+    function openPresenterQr() {
+      pQrUrl.textContent = pJoinUrl;
+      pQrFallback.classList.add('hidden');
+      pQrImg.style.display = 'block';
+      pQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(pJoinUrl)}`;
+      pQrModal.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-open-qr-nav').addEventListener('click', openPresenterQr);
+    document.getElementById('btn-open-qr-pre').addEventListener('click', openPresenterQr);
+    document.getElementById('btn-close-p-qr').addEventListener('click', () => pQrModal.classList.add('hidden'));
+    pQrModal.addEventListener('click', (e) => { if (e.target === pQrModal) pQrModal.classList.add('hidden'); });
+    pQrImg.addEventListener('error', () => {
+      pQrImg.style.display = 'none';
+      pQrFallback.classList.remove('hidden');
+    });
+    document.getElementById('btn-copy-p-qr').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(pJoinUrl);
+      } catch {
+        window.prompt('Copy this join link:', pJoinUrl);
+      }
     });
 
     fetch('/api/quiz/active')
