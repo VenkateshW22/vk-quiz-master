@@ -13,113 +13,127 @@
     <header class="topbar">
       <a class="brand" href="/dashboard"><span class="brand-mark">Q</span><span>QuizPresenter.</span></a>
       <nav class="nav-links" aria-label="Presenter">
-        <span class="badge gold" id="presenter-timer">⏱️ <span id="timer-val">--</span>s</span>
+        <span class="badge gold" id="presenter-timer">⏱ <span id="timer-val">--</span>s</span>
         <span class="badge" id="participants-badge" aria-live="polite">👥 0</span>
-        <span class="badge" id="answered-badge" aria-live="polite">Answered: 0/0</span>
+        <span class="badge" id="answered-badge" aria-live="polite">✓ 0/0</span>
+        <button type="button" class="nav-pill" id="btn-open-controls">⚙️ Controls</button>
         <button type="button" class="nav-pill" id="btn-open-qr-nav">📱 QR</button>
         <a class="nav-pill" href="/leaderboard" target="_blank" rel="noopener">Leaderboard</a>
-        <a class="nav-pill" href="/dashboard">Lobby</a>
       </nav>
     </header>
 
-    <main style="display: flex; flex-direction: column; gap: 18px;">
+    <main style="display: flex; flex-direction: column; gap: 20px;">
       <section class="alert-success hidden" id="all-answered-banner" role="status" style="text-align: center; font-size: 1rem;">
         ✅ <strong>All participants have answered!</strong> <span id="auto-adv-note"></span>
       </section>
 
-      <section class="header-banner">
-        <h1 class="title-xl" id="p-quiz-title">QUIZ IN PROGRESS</h1>
-        <div class="meta-row">
-          <span class="badge" id="p-progress">Question: 1/1</span>
-          <span class="badge green" id="p-answered-count">0 / 0 Answered</span>
-          <label class="badge gold" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-late-join" checked> Mid-Game Joins
-          </label>
-          <label class="badge" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-show-answers-p" checked> Show Answers
-          </label>
-          <label class="badge" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-option-text-p" checked> Option Text
-          </label>
-          <label class="badge" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-question-text-p" checked> Question Text
-          </label>
-          <label class="badge" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-host-controlled-p" checked> Host-Controlled
-          </label>
-          <label class="badge" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-auto-advance-p"> Auto-Advance
-          </label>
-          <label class="badge" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-allow-replay-p" checked> Allow Replay
-          </label>
-          <label class="badge" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-custom-name-p"> Custom Names
-          </label>
-          <label class="badge" style="gap: 6px;">
-            PIN:
-            <input id="input-join-pin-p" type="text" maxlength="12" placeholder="None" style="width: 78px; background: var(--surface-alt); color: var(--ink); border: 1px solid var(--border-subtle); font-weight: 800; font-size: 0.72rem; padding: 2px 5px; text-transform: uppercase;">
-            <button type="button" id="btn-save-pin-p" style="background: var(--accent); color: #fff; border: none; font-weight: 800; font-size: 0.68rem; padding: 2px 6px; cursor: pointer;">SET</button>
-          </label>
-          <label class="badge" style="gap: 6px;">
-            LB:
-            <select id="select-lb-mode-p" style="background: transparent; color: inherit; border: 1px solid var(--border-subtle); font-weight: 800; font-size: 0.72rem;">
-              <option value="after_quiz">After Quiz</option>
-              <option value="after_each">After Each Q</option>
-              <option value="off">Off</option>
-            </select>
-          </label>
-        </div>
-      </section>
-
-      <!-- Pre-Start Screen (shown when live quiz is not active yet) -->
-      <section class="panel-card" id="p-prestart-card" style="text-align: center; padding: 36px 24px;">
+      <!-- Clean Pre-Start Screen -->
+      <section class="panel-card" id="p-prestart-card" style="text-align: center; padding: clamp(36px, 6vw, 64px) 24px;">
         <span class="qm-pill"><span class="status-dot"></span>READY TO LAUNCH</span>
-        <h2 class="title-xl" id="p-prestart-title" style="margin-top: 8px;">WAITING TO START</h2>
-        <p class="subtitle" id="p-prestart-sub" style="margin: 8px auto 22px; max-width: 480px;">
-          0 players connected in the lobby. Press Start Quiz to pull everyone in and begin Question 1.
+        <h1 class="qm-hero-title" id="p-prestart-title" style="font-size: clamp(2rem, 5vw, 3.2rem); margin: 8px 0 10px;">QUIZ</h1>
+        <p class="subtitle" id="p-prestart-sub" style="margin: 0 auto 28px; max-width: 480px; font-size: 1.05rem;">
+          0 players ready in the lobby.
         </p>
         <div class="btn-row">
-          <button type="button" class="btn btn-primary" id="btn-start-live" style="padding: 16px 28px; font-size: 0.92rem;">
-            ▶️ START QUIZ FOR ALL PLAYERS
+          <button type="button" class="btn btn-primary" id="btn-start-live" style="padding: 16px 32px; font-size: 0.94rem;">
+            ▶️ START QUIZ
           </button>
-          <button type="button" class="btn btn-cyan" id="btn-open-qr-pre">📱 SHOW QR CODE</button>
-          <button type="button" class="btn" id="btn-reset-pre">🔄 RESET STATE</button>
-          <a href="/dashboard" class="btn">BACK TO LOBBY</a>
+          <button type="button" class="btn btn-cyan" id="btn-open-qr-pre" style="padding: 16px 24px;">
+            📱 SHOW QR CODE
+          </button>
         </div>
       </section>
 
-      <!-- Question View -->
-      <section class="panel-card cyan-border hidden" id="p-question-card">
-        <h2 class="question-text" id="p-question-text">Loading question...</h2>
-        <div class="options-grid" id="p-options-grid"></div>
-        <div class="btn-row" style="justify-content: flex-end; margin-top: 20px;">
-          <button type="button" class="btn btn-red" id="btn-end-live" style="margin-right: auto;">⏹️ END QUIZ</button>
-          <button type="button" class="btn btn-cyan" id="btn-reveal">👁️ REVEAL ANSWER</button>
-          <button type="button" class="btn btn-green" id="btn-next">NEXT ➤</button>
+      <!-- Clean Projected Question View -->
+      <section class="panel-card hidden" id="p-question-card" style="padding: clamp(26px, 4vw, 42px);">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap;">
+          <span class="bento-tag" id="p-quiz-title" style="margin: 0;">QUIZ</span>
+          <span class="badge gold" id="p-progress">1 / 1</span>
+        </div>
+
+        <h2 class="question-text" id="p-question-text" style="font-size: clamp(1.5rem, 3.6vw, 2.25rem); margin-bottom: 28px;">Loading question...</h2>
+
+        <div class="options-grid" id="p-options-grid" style="gap: 16px;"></div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 28px; padding-top: 18px; border-top: 1.5px solid var(--border-subtle);">
+          <span class="badge green" id="p-answered-count">0 / 0 Answered</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-cyan" id="btn-reveal">👁 REVEAL</button>
+            <button type="button" class="btn btn-primary" id="btn-next">NEXT →</button>
+          </div>
         </div>
       </section>
 
-      <!-- Animated Leaderboard Overlay (between questions or at quiz end) -->
-      <section class="panel-card confetti-stage hidden" id="p-lb-card">
+      <!-- Animated Leaderboard Overlay -->
+      <section class="panel-card confetti-stage hidden" id="p-lb-card" style="padding: clamp(26px, 4vw, 40px);">
         <div style="text-align: center;">
           <span class="qm-pill"><span class="status-dot"></span><span id="p-lb-tag">STANDINGS</span></span>
-          <h2 class="title-xl" id="p-lb-heading" style="margin-top: 4px;">LEADERBOARD</h2>
+          <h2 class="title-xl" id="p-lb-heading" style="margin-top: 6px;">LEADERBOARD</h2>
         </div>
         <div id="p-podium" class="podium-wrap hidden"></div>
         <div id="p-lb-list" class="lb-list"></div>
-        <div class="btn-row" style="margin-top: 20px;">
-          <button type="button" class="btn btn-primary" id="btn-lb-continue">NEXT QUESTION ➤</button>
+        <div class="btn-row" style="margin-top: 22px;">
+          <button type="button" class="btn btn-primary" id="btn-lb-continue">NEXT QUESTION →</button>
           <button type="button" class="btn btn-red hidden" id="btn-lb-reset">🔄 RESET STATE</button>
           <a href="/dashboard" class="btn hidden" id="btn-lb-done">BACK TO LOBBY</a>
         </div>
       </section>
 
-      <section class="panel-card">
-        <h2 class="title-lg">PARTICIPANT STATUS <span class="badge gold" id="p-status-count" style="margin-left: 8px; vertical-align: middle;">0 participants</span></h2>
-        <div class="players-grid" id="p-players-grid"></div>
-      </section>
+      <!-- Compact Participant Strip (collapsible to stay clean on projector) -->
+      <details class="panel-card" style="padding: 14px 20px;">
+        <summary style="cursor: pointer; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; list-style: none; display: flex; align-items: center; justify-content: space-between;">
+          <span>Participants</span>
+          <span class="badge gold" id="p-status-count">0 participants</span>
+        </summary>
+        <div class="players-grid" id="p-players-grid" style="margin-top: 14px;"></div>
+      </details>
     </main>
+  </div>
+
+  <!-- Host Controls Modal (keeps projected screen clutter-free) -->
+  <div class="modal-backdrop hidden" id="controls-modal" role="dialog" aria-modal="true" aria-labelledby="controls-title">
+    <div class="modal-card" style="max-width: 560px;">
+      <div class="modal-header">
+        <h2 class="title-lg" id="controls-title" style="margin: 0;">HOST CONTROLS</h2>
+        <button type="button" class="btn btn-red" id="btn-close-controls" style="padding: 6px 10px; min-height: auto;">✕</button>
+      </div>
+
+      <div class="form-stack" style="margin-top: 4px; gap: 12px;">
+        <div class="form-group">
+          <label class="form-label" for="input-join-pin-p">Join PIN (leave blank for none)</label>
+          <div style="display: flex; gap: 8px;">
+            <input class="form-input" id="input-join-pin-p" type="text" maxlength="12" placeholder="Optional PIN" style="text-transform: uppercase; font-weight: 800; letter-spacing: 0.08em;">
+            <button type="button" class="btn btn-primary" id="btn-save-pin-p">SET</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="select-lb-mode-p">Leaderboard Display</label>
+          <select class="form-select" id="select-lb-mode-p">
+            <option value="after_quiz">After Quiz</option>
+            <option value="after_each">After Each Question</option>
+            <option value="off">Off</option>
+          </select>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px;">
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-late-join" checked> Allow Mid-Game Joins</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-show-answers-p" checked> Show Correct Answers</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-option-text-p" checked> Show Option Text</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-question-text-p" checked> Show Question Text</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-host-controlled-p" checked> Host-Controlled Flow</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-auto-advance-p"> Auto-Advance</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-allow-replay-p" checked> Allow Replay</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-custom-name-p"> Allow Custom Names</label>
+        </div>
+
+        <div class="btn-row" style="justify-content: space-between; margin-top: 8px; padding-top: 14px; border-top: 1.5px solid var(--border-subtle);">
+          <button type="button" class="btn btn-red" id="btn-end-live">⏹ END QUIZ</button>
+          <button type="button" class="btn" id="btn-reset-pre">🔄 RESET STATE</button>
+          <a href="/dashboard" class="btn">LOBBY</a>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- QR Code Join Modal -->
@@ -153,9 +167,9 @@
     let lastPlayers = [];
     let autoAdvancing = false;
     let showingLb = false;
-    let isFinalLb = false;
     let autoTimeoutId = null;
     let awaitingQuestionSync = false;
+    let currentPresenterPin = '';
 
     const timerBadge = document.getElementById('presenter-timer');
     const timerVal = document.getElementById('timer-val');
@@ -182,6 +196,11 @@
     const btnNext = document.getElementById('btn-next');
     const btnLbContinue = document.getElementById('btn-lb-continue');
     const btnLbDone = document.getElementById('btn-lb-done');
+    const controlsModal = document.getElementById('controls-modal');
+
+    document.getElementById('btn-open-controls').addEventListener('click', () => controlsModal.classList.remove('hidden'));
+    document.getElementById('btn-close-controls').addEventListener('click', () => controlsModal.classList.add('hidden'));
+    controlsModal.addEventListener('click', (e) => { if (e.target === controlsModal) controlsModal.classList.add('hidden'); });
 
     function clearAutoTimers() {
       if (autoTimeoutId) { clearTimeout(autoTimeoutId); autoTimeoutId = null; }
@@ -203,8 +222,8 @@
 
     function renderLeaderboardCard(isFinal) {
       showingLb = true;
-      isFinalLb = isFinal;
       pQuestionCard.classList.add('hidden');
+      pPrestartCard.classList.add('hidden');
       pLbCard.classList.remove('hidden');
       pLbTag.textContent = isFinal ? 'FINAL RESULTS' : `AFTER QUESTION ${qIndex + 1}`;
       pLbHeading.textContent = isFinal ? '🏆 FINAL LEADERBOARD' : 'CURRENT STANDINGS';
@@ -270,18 +289,18 @@
         pLbList.appendChild(row);
       });
 
-      fetch('/api/host/status', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ showingLeaderboard: true })
-      }).catch(() => {});
-
       if (isFinal) {
         fireConfetti();
         fetch('/api/host/question', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ index: quiz.questions.length, showingLeaderboard: true })
+        }).catch(() => {});
+      } else {
+        fetch('/api/host/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ showingLeaderboard: true })
         }).catch(() => {});
       }
     }
@@ -325,9 +344,7 @@
       if (timerId) { clearInterval(timerId); timerId = null; }
       autoAdvNote.textContent = `Auto-advancing (${reason})...`;
       revealCorrect();
-      autoTimeoutId = setTimeout(() => {
-        advancePastQuestion();
-      }, 1400);
+      autoTimeoutId = setTimeout(() => advancePastQuestion(), 1400);
     }
 
     function startTimer() {
@@ -358,21 +375,24 @@
       awaitingQuestionSync = true;
       autoAdvNote.textContent = '';
 
+      pPrestartCard.classList.add('hidden');
       pLbCard.classList.add('hidden');
       pQuestionCard.classList.remove('hidden');
 
       const q = quiz.questions[qIndex];
       const total = quiz.questions.length;
       pQuizTitle.textContent = quiz.title.toUpperCase();
-      pProgress.textContent = `Question: ${qIndex + 1}/${total}`;
+      pProgress.textContent = `${qIndex + 1} / ${total}`;
       pQuestionText.textContent = q.text;
-      btnNext.textContent = qIndex + 1 < total ? 'NEXT ➤' : 'FINISH';
+      btnNext.textContent = qIndex + 1 < total ? 'NEXT →' : 'FINISH';
       pOptionsGrid.innerHTML = '';
 
       q.options.forEach((opt, idx) => {
         const div = document.createElement('div');
         div.className = `option-btn opt-color-${idx % 4}`;
         div.style.cursor = 'default';
+        div.style.minHeight = '76px';
+        div.style.fontSize = '1.1rem';
         const key = document.createElement('span');
         key.className = 'option-key';
         key.textContent = OPTION_KEYS[idx];
@@ -414,11 +434,10 @@
       gameActive = Boolean(state.isActive);
       const total = Number(state.totalPlayers) || 0;
       const answered = Number(state.answeredCount) || 0;
-      if (participantsBadge) participantsBadge.textContent = `👥 ${total}`;
-      const statusCount = document.getElementById('p-status-count');
-      if (statusCount) statusCount.textContent = `${total} participant${total === 1 ? '' : 's'}`;
-      answeredBadge.textContent = `Answered: ${answered}/${total}`;
+      participantsBadge.textContent = `👥 ${total}`;
+      answeredBadge.textContent = `✓ ${answered}/${total}`;
       answeredCountBadge.textContent = `${answered} / ${total} Answered`;
+      document.getElementById('p-status-count').textContent = `${total} participant${total === 1 ? '' : 's'}`;
 
       if (!gameActive && !showingLb) {
         if (timerId) { clearInterval(timerId); timerId = null; }
@@ -426,41 +445,31 @@
         pPrestartCard.classList.remove('hidden');
         pQuestionCard.classList.add('hidden');
         pPrestartTitle.textContent = (state.quizTitle || 'QUIZ').toUpperCase();
-        pPrestartSub.textContent = `${total} player${total === 1 ? '' : 's'} ready in the lobby. Press Start Quiz to pull everyone in and begin Question 1.`;
+        pPrestartSub.textContent = `${total} player${total === 1 ? '' : 's'} ready in the lobby.`;
         timerVal.textContent = '--';
       } else if (gameActive && !hasStartedUI && !showingLb && quiz) {
         hasStartedUI = true;
         qIndex = Math.min(state.currentQuestionIndex || 0, Math.max(0, quiz.questions.length - 1));
-        pPrestartCard.classList.add('hidden');
         renderQuestion();
       }
 
-      const lateToggle = document.getElementById('toggle-late-join');
-      const answersToggle = document.getElementById('toggle-show-answers-p');
-      const optTextToggle = document.getElementById('toggle-option-text-p');
-      const qTextToggle = document.getElementById('toggle-question-text-p');
-      const hostCtrlToggle = document.getElementById('toggle-host-controlled-p');
-      const autoAdvToggle = document.getElementById('toggle-auto-advance-p');
-      const replayToggle = document.getElementById('toggle-allow-replay-p');
-      const lbSelect = document.getElementById('select-lb-mode-p');
-      if (typeof state.allowLateJoin === 'boolean' && lateToggle) lateToggle.checked = state.allowLateJoin;
-      if (typeof state.showCorrectAnswers === 'boolean' && answersToggle) answersToggle.checked = state.showCorrectAnswers;
-      if (typeof state.showOptionText === 'boolean' && optTextToggle) optTextToggle.checked = state.showOptionText;
-      if (typeof state.showQuestionText === 'boolean' && qTextToggle) qTextToggle.checked = state.showQuestionText;
-      if (typeof state.hostControlled === 'boolean' && hostCtrlToggle) hostCtrlToggle.checked = state.hostControlled;
-      if (typeof state.autoAdvance === 'boolean' && autoAdvToggle) {
-        autoAdvToggle.checked = state.autoAdvance;
-        autoAdvance = state.autoAdvance;
+      const map = [
+        ['toggle-late-join', state.allowLateJoin],
+        ['toggle-show-answers-p', state.showCorrectAnswers],
+        ['toggle-option-text-p', state.showOptionText],
+        ['toggle-question-text-p', state.showQuestionText],
+        ['toggle-host-controlled-p', state.hostControlled],
+        ['toggle-auto-advance-p', state.autoAdvance],
+        ['toggle-allow-replay-p', state.allowReplay],
+        ['toggle-custom-name-p', state.allowCustomName]
+      ];
+      for (const [id, val] of map) {
+        const el = document.getElementById(id);
+        if (el && typeof val === 'boolean') el.checked = val;
       }
-      if (typeof state.allowReplay === 'boolean' && replayToggle) {
-        replayToggle.checked = state.allowReplay;
-      }
-      const customNameToggle = document.getElementById('toggle-custom-name-p');
-      if (typeof state.allowCustomName === 'boolean' && customNameToggle) {
-        customNameToggle.checked = state.allowCustomName;
-      }
-      if (state.leaderboardMode && lbSelect) {
-        lbSelect.value = state.leaderboardMode;
+      if (typeof state.autoAdvance === 'boolean') autoAdvance = state.autoAdvance;
+      if (state.leaderboardMode) {
+        document.getElementById('select-lb-mode-p').value = state.leaderboardMode;
         leaderboardMode = state.leaderboardMode;
       }
 
@@ -471,8 +480,6 @@
       const allDone = Boolean(state.allAnswered) && !awaitingQuestionSync;
       allAnsweredBanner.classList.toggle('hidden', !allDone || showingLb);
       answeredBadge.classList.toggle('green', allDone);
-      btnNext.classList.toggle('btn-pink', allDone);
-
       if (allDone && autoAdvance && !autoAdvancing && !showingLb && quiz) {
         triggerAutoAdvance('all answered');
       }
@@ -509,24 +516,14 @@
     document.getElementById('toggle-option-text-p').addEventListener('change', (e) => sendSetting({ showOptionText: e.target.checked }));
     document.getElementById('toggle-question-text-p').addEventListener('change', (e) => sendSetting({ showQuestionText: e.target.checked }));
     document.getElementById('toggle-host-controlled-p').addEventListener('change', (e) => sendSetting({ hostControlled: e.target.checked }));
-    document.getElementById('toggle-auto-advance-p').addEventListener('change', (e) => {
-      autoAdvance = e.target.checked;
-      sendSetting({ autoAdvance });
-    });
-    document.getElementById('toggle-allow-replay-p').addEventListener('change', (e) => {
-      sendSetting({ allowReplay: e.target.checked });
-    });
-    document.getElementById('toggle-custom-name-p').addEventListener('change', (e) => {
-      sendSetting({ allowCustomName: e.target.checked });
-    });
+    document.getElementById('toggle-auto-advance-p').addEventListener('change', (e) => { autoAdvance = e.target.checked; sendSetting({ autoAdvance }); });
+    document.getElementById('toggle-allow-replay-p').addEventListener('change', (e) => sendSetting({ allowReplay: e.target.checked }));
+    document.getElementById('toggle-custom-name-p').addEventListener('change', (e) => sendSetting({ allowCustomName: e.target.checked }));
+    document.getElementById('select-lb-mode-p').addEventListener('change', (e) => { leaderboardMode = e.target.value; sendSetting({ leaderboardMode }); });
     document.getElementById('btn-save-pin-p').addEventListener('click', () => {
       const val = document.getElementById('input-join-pin-p').value.trim().toUpperCase();
       currentPresenterPin = val;
       sendSetting({ joinPin: val });
-    });
-    document.getElementById('select-lb-mode-p').addEventListener('change', (e) => {
-      leaderboardMode = e.target.value;
-      sendSetting({ leaderboardMode });
     });
 
     document.getElementById('btn-start-live').addEventListener('click', async () => {
@@ -544,6 +541,7 @@
 
     document.getElementById('btn-end-live').addEventListener('click', async () => {
       if (!window.confirm('End the live quiz now?')) return;
+      controlsModal.classList.add('hidden');
       clearAutoTimers();
       if (timerId) { clearInterval(timerId); timerId = null; }
       await fetch('/api/host/status', {
@@ -561,6 +559,7 @@
     async function resetQuizState() {
       if (!window.confirm('Reset quiz state (scores, question progress, and answers)?')) return;
       const clearPlayers = window.confirm('Also remove all connected players from the lobby? (Cancel = keep players at 0 PTS)');
+      controlsModal.classList.add('hidden');
       clearAutoTimers();
       if (timerId) { clearInterval(timerId); timerId = null; }
       await fetch('/api/host/reset', {
@@ -580,37 +579,16 @@
 
     document.getElementById('btn-reset-pre').addEventListener('click', resetQuizState);
     document.getElementById('btn-lb-reset').addEventListener('click', resetQuizState);
-
     btnReveal.addEventListener('click', revealCorrect);
     btnNext.addEventListener('click', advancePastQuestion);
-    btnLbContinue.addEventListener('click', () => {
-      clearAutoTimers();
-      qIndex++;
-      renderQuestion();
-    });
+    btnLbContinue.addEventListener('click', () => { clearAutoTimers(); qIndex++; renderQuestion(); });
 
-    const events = new EventSource('/api/events');
-    events.addEventListener('lobby', (e) => {
-      try { renderLobby(JSON.parse(e.data)); } catch {}
-    });
-
-    // QR Modal in Presenter Mode
+    // QR Modal
     const pQrModal = document.getElementById('p-qr-modal');
     const pQrImg = document.getElementById('p-qr-img');
     const pQrFallback = document.getElementById('p-qr-fallback');
     const pQrUrl = document.getElementById('p-qr-url');
     const pJoinUrl = `${window.location.origin}/join`;
-
-    let currentPresenterPin = '';
-    fetch('/api/host/settings')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((s) => {
-        if (!s) return;
-        currentPresenterPin = s.joinPin || '';
-        const pinIn = document.getElementById('input-join-pin-p');
-        if (pinIn) pinIn.value = currentPresenterPin;
-      })
-      .catch(() => {});
 
     function openPresenterQr() {
       pQrUrl.textContent = pJoinUrl;
@@ -629,16 +607,23 @@
     document.getElementById('btn-open-qr-pre').addEventListener('click', openPresenterQr);
     document.getElementById('btn-close-p-qr').addEventListener('click', () => pQrModal.classList.add('hidden'));
     pQrModal.addEventListener('click', (e) => { if (e.target === pQrModal) pQrModal.classList.add('hidden'); });
-    pQrImg.addEventListener('error', () => {
-      pQrImg.style.display = 'none';
-      pQrFallback.classList.remove('hidden');
-    });
+    pQrImg.addEventListener('error', () => { pQrImg.style.display = 'none'; pQrFallback.classList.remove('hidden'); });
     document.getElementById('btn-copy-p-qr').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(pJoinUrl);
-      } catch {
-        window.prompt('Copy this join link:', pJoinUrl);
-      }
+      try { await navigator.clipboard.writeText(pJoinUrl); } catch { window.prompt('Copy this join link:', pJoinUrl); }
+    });
+
+    fetch('/api/host/settings')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => {
+        if (!s) return;
+        currentPresenterPin = s.joinPin || '';
+        document.getElementById('input-join-pin-p').value = currentPresenterPin;
+      })
+      .catch(() => {});
+
+    const events = new EventSource('/api/events');
+    events.addEventListener('lobby', (e) => {
+      try { renderLobby(JSON.parse(e.data)); } catch {}
     });
 
     fetch('/api/quiz/active')
@@ -651,7 +636,6 @@
         }
         if (gameActive && !hasStartedUI && !showingLb && quiz) {
           hasStartedUI = true;
-          pPrestartCard.classList.add('hidden');
           renderQuestion();
         }
       });
