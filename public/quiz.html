@@ -272,12 +272,12 @@
 
         if (isLiveMode && !showOptionText) {
           btn.style.justifyContent = 'center';
-          btn.style.fontSize = '1.7rem';
-          btn.style.minHeight = '84px';
+          btn.style.minHeight = '96px';
           btn.setAttribute('aria-label', `Option ${OPTION_SYMBOLS[idx]}`);
-          key.style.width = '48px';
-          key.style.height = '48px';
-          key.style.fontSize = '1.4rem';
+          key.style.width = '58px';
+          key.style.height = '58px';
+          key.style.fontSize = '2.45rem';
+          key.style.lineHeight = '1';
           btn.append(key);
         } else {
           const label = document.createElement('span');
