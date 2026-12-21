@@ -45,6 +45,9 @@
           <label class="badge" style="cursor: pointer;">
             <input type="checkbox" id="toggle-auto-advance-p"> Auto-Advance
           </label>
+          <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-allow-replay-p" checked> Allow Replay
+          </label>
           <label class="badge" style="gap: 6px;">
             LB:
             <select id="select-lb-mode-p" style="background: transparent; color: inherit; border: 1px solid var(--border-subtle); font-weight: 800; font-size: 0.72rem;">
@@ -401,6 +404,7 @@
       const optTextToggle = document.getElementById('toggle-option-text-p');
       const hostCtrlToggle = document.getElementById('toggle-host-controlled-p');
       const autoAdvToggle = document.getElementById('toggle-auto-advance-p');
+      const replayToggle = document.getElementById('toggle-allow-replay-p');
       const lbSelect = document.getElementById('select-lb-mode-p');
       if (typeof state.allowLateJoin === 'boolean' && lateToggle) lateToggle.checked = state.allowLateJoin;
       if (typeof state.showCorrectAnswers === 'boolean' && answersToggle) answersToggle.checked = state.showCorrectAnswers;
@@ -409,6 +413,9 @@
       if (typeof state.autoAdvance === 'boolean' && autoAdvToggle) {
         autoAdvToggle.checked = state.autoAdvance;
         autoAdvance = state.autoAdvance;
+      }
+      if (typeof state.allowReplay === 'boolean' && replayToggle) {
+        replayToggle.checked = state.allowReplay;
       }
       if (state.leaderboardMode && lbSelect) {
         lbSelect.value = state.leaderboardMode;
@@ -458,6 +465,9 @@
     document.getElementById('toggle-auto-advance-p').addEventListener('change', (e) => {
       autoAdvance = e.target.checked;
       sendSetting({ autoAdvance });
+    });
+    document.getElementById('toggle-allow-replay-p').addEventListener('change', (e) => {
+      sendSetting({ allowReplay: e.target.checked });
     });
     document.getElementById('select-lb-mode-p').addEventListener('change', (e) => {
       leaderboardMode = e.target.value;

@@ -69,6 +69,7 @@
     const isLiveMode = new URLSearchParams(window.location.search).get('mode') === 'live';
     let showOptionText = true;
     let hostControlled = isLiveMode;
+    let allowReplay = true;
 
     const playerId = sessionStorage.getItem('qm_player_id') || '';
     const playerName = sessionStorage.getItem('qm_player_name') || 'GUEST';
@@ -290,6 +291,8 @@
       resultsPanel.classList.remove('hidden');
 
       const total = quiz.questions.length;
+      const btnRestart = document.getElementById('btn-restart');
+      if (btnRestart) btnRestart.classList.toggle('hidden', !allowReplay);
       finalScoreEl.textContent = `${score} PTS`;
       finalSummaryEl.textContent = correctCount > 0 || score > 0
         ? `Great job! You scored ${score} PTS across ${total} questions.`
@@ -297,6 +300,7 @@
     }
 
     function restartQuiz() {
+      if (!allowReplay) return;
       currentIndex = 0;
       correctCount = 0;
       score = 0;
@@ -326,6 +330,10 @@
               const prevOpt = showOptionText;
               if (typeof state.showOptionText === 'boolean') showOptionText = state.showOptionText;
               if (typeof state.hostControlled === 'boolean') hostControlled = state.hostControlled;
+              if (typeof state.allowReplay === 'boolean') {
+                allowReplay = state.allowReplay;
+                document.getElementById('btn-restart')?.classList.toggle('hidden', !allowReplay);
+              }
 
               if (!started) {
                 started = true;
@@ -345,6 +353,15 @@
             } catch {}
           });
         } else {
+          fetch('/api/lobby')
+            .then((r) => r.json())
+            .then((st) => {
+              if (typeof st.allowReplay === 'boolean') {
+                allowReplay = st.allowReplay;
+                document.getElementById('btn-restart')?.classList.toggle('hidden', !allowReplay);
+              }
+            })
+            .catch(() => {});
           renderQuestion();
         }
       } catch (err) {

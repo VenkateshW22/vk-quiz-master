@@ -52,6 +52,9 @@
           <label class="badge" style="cursor: pointer;">
             <input type="checkbox" id="toggle-auto-advance-dash"> Auto-Advance (Timer / All Answered)
           </label>
+          <label class="badge" style="cursor: pointer;">
+            <input type="checkbox" id="toggle-allow-replay-dash" checked> Allow Play Again (Attempts)
+          </label>
           <label class="badge" style="gap: 8px;">
             Leaderboard:
             <select id="select-lb-mode-dash" style="background: transparent; color: inherit; border: 1px solid var(--border-subtle); font-weight: 800; font-size: 0.75rem; padding: 2px 6px;">
@@ -257,6 +260,7 @@
       const tOptText = document.getElementById('toggle-option-text-dash');
       const tHostCtrl = document.getElementById('toggle-host-controlled-dash');
       const tAutoAdv = document.getElementById('toggle-auto-advance-dash');
+      const tReplay = document.getElementById('toggle-allow-replay-dash');
       const sLbMode = document.getElementById('select-lb-mode-dash');
       if (typeof lobby.showCorrectAnswers === 'boolean' && tAnswers) tAnswers.checked = lobby.showCorrectAnswers;
       if (typeof lobby.allowSelfStart === 'boolean' && tSelfStart) tSelfStart.checked = lobby.allowSelfStart;
@@ -264,6 +268,7 @@
       if (typeof lobby.showOptionText === 'boolean' && tOptText) tOptText.checked = lobby.showOptionText;
       if (typeof lobby.hostControlled === 'boolean' && tHostCtrl) tHostCtrl.checked = lobby.hostControlled;
       if (typeof lobby.autoAdvance === 'boolean' && tAutoAdv) tAutoAdv.checked = lobby.autoAdvance;
+      if (typeof lobby.allowReplay === 'boolean' && tReplay) tReplay.checked = lobby.allowReplay;
       if (lobby.leaderboardMode && sLbMode) sLbMode.value = lobby.leaderboardMode;
 
       const list = Array.isArray(lobby.players) ? lobby.players : [];
@@ -389,6 +394,13 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ autoAdvance: e.target.checked })
+      });
+    });
+    document.getElementById('toggle-allow-replay-dash').addEventListener('change', (e) => {
+      fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ allowReplay: e.target.checked })
       });
     });
     document.getElementById('select-lb-mode-dash').addEventListener('change', (e) => {

@@ -156,6 +156,7 @@ const activeGame = {
   hostControlled: true,
   leaderboardMode: 'after_quiz', // 'after_quiz' | 'after_each' | 'off'
   autoAdvance: false,
+  allowReplay: true,
   showingLeaderboard: false,
   startedAt: null,
   currentQuestionIndex: 0,
@@ -238,6 +239,7 @@ function getLobbyState() {
     hostControlled: activeGame.hostControlled,
     leaderboardMode: activeGame.leaderboardMode,
     autoAdvance: activeGame.autoAdvance,
+    allowReplay: activeGame.allowReplay,
     showingLeaderboard: activeGame.showingLeaderboard,
     quizId: quiz ? quiz.id : null,
     quizTitle: quiz ? quiz.title : 'Quiz',
@@ -746,6 +748,9 @@ const server = http.createServer(async (req, res) => {
       }
       if (typeof body.autoAdvance === 'boolean') {
         activeGame.autoAdvance = body.autoAdvance;
+      }
+      if (typeof body.allowReplay === 'boolean') {
+        activeGame.allowReplay = body.allowReplay;
       }
       if (typeof body.showingLeaderboard === 'boolean') {
         activeGame.showingLeaderboard = body.showingLeaderboard;
