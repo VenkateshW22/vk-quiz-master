@@ -56,11 +56,27 @@
         </div>
       </section>
 
+      <!-- Pre-Start Screen (shown when live quiz is not active yet) -->
+      <section class="panel-card" id="p-prestart-card" style="text-align: center; padding: 36px 24px;">
+        <span class="qm-pill"><span class="status-dot"></span>READY TO LAUNCH</span>
+        <h2 class="title-xl" id="p-prestart-title" style="margin-top: 8px;">WAITING TO START</h2>
+        <p class="subtitle" id="p-prestart-sub" style="margin: 8px auto 22px; max-width: 480px;">
+          0 players connected in the lobby. Press Start Quiz to pull everyone in and begin Question 1.
+        </p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-start-live" style="padding: 16px 28px; font-size: 0.92rem;">
+            ▶️ START QUIZ FOR ALL PLAYERS
+          </button>
+          <a href="/dashboard" class="btn">BACK TO LOBBY</a>
+        </div>
+      </section>
+
       <!-- Question View -->
-      <section class="panel-card cyan-border" id="p-question-card">
+      <section class="panel-card cyan-border hidden" id="p-question-card">
         <h2 class="question-text" id="p-question-text">Loading question...</h2>
         <div class="options-grid" id="p-options-grid"></div>
         <div class="btn-row" style="justify-content: flex-end; margin-top: 20px;">
+          <button type="button" class="btn btn-red" id="btn-end-live" style="margin-right: auto;">⏹️ END QUIZ</button>
           <button type="button" class="btn btn-cyan" id="btn-reveal">👁️ REVEAL ANSWER</button>
           <button type="button" class="btn btn-green" id="btn-next">NEXT ➤</button>
         </div>
@@ -90,6 +106,8 @@
   <script>
     const OPTION_KEYS = ['▲', '◆', '●', '■'];
     let quiz = null;
+    let gameActive = false;
+    let hasStartedUI = false;
     let qIndex = 0;
     let revealed = false;
     let timeLeft = 30;
@@ -110,6 +128,9 @@
     const autoAdvNote = document.getElementById('auto-adv-note');
     const pQuizTitle = document.getElementById('p-quiz-title');
     const pProgress = document.getElementById('p-progress');
+    const pPrestartCard = document.getElementById('p-prestart-card');
+    const pPrestartTitle = document.getElementById('p-prestart-title');
+    const pPrestartSub = document.getElementById('p-prestart-sub');
     const pQuestionCard = document.getElementById('p-question-card');
     const pQuestionText = document.getElementById('p-question-text');
     const pOptionsGrid = document.getElementById('p-options-grid');
@@ -354,10 +375,26 @@
 
     function renderLobby(state) {
       lastPlayers = Array.isArray(state.players) ? state.players : [];
+      gameActive = Boolean(state.isActive);
       const total = Number(state.totalPlayers) || 0;
       const answered = Number(state.answeredCount) || 0;
       answeredBadge.textContent = `Answered: ${answered}/${total}`;
       answeredCountBadge.textContent = `${answered} / ${total} Answered`;
+
+      if (!gameActive && !showingLb) {
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        hasStartedUI = false;
+        pPrestartCard.classList.remove('hidden');
+        pQuestionCard.classList.add('hidden');
+        pPrestartTitle.textContent = (state.quizTitle || 'QUIZ').toUpperCase();
+        pPrestartSub.textContent = `${total} player${total === 1 ? '' : 's'} ready in the lobby. Press Start Quiz to pull everyone in and begin Question 1.`;
+        timerVal.textContent = '--';
+      } else if (gameActive && !hasStartedUI && !showingLb && quiz) {
+        hasStartedUI = true;
+        qIndex = Math.min(state.currentQuestionIndex || 0, Math.max(0, quiz.questions.length - 1));
+        pPrestartCard.classList.add('hidden');
+        renderQuestion();
+      }
 
       const lateToggle = document.getElementById('toggle-late-join');
       const answersToggle = document.getElementById('toggle-show-answers-p');
@@ -427,6 +464,35 @@
       sendSetting({ leaderboardMode });
     });
 
+    document.getElementById('btn-start-live').addEventListener('click', async () => {
+      if (!quiz) return;
+      hasStartedUI = true;
+      qIndex = 0;
+      pPrestartCard.classList.add('hidden');
+      await fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: true })
+      });
+      renderQuestion();
+    });
+
+    document.getElementById('btn-end-live').addEventListener('click', async () => {
+      if (!window.confirm('End the live quiz now?')) return;
+      clearAutoTimers();
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      await fetch('/api/host/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: false })
+      });
+      hasStartedUI = false;
+      showingLb = false;
+      pLbCard.classList.add('hidden');
+      pQuestionCard.classList.add('hidden');
+      pPrestartCard.classList.remove('hidden');
+    });
+
     btnReveal.addEventListener('click', revealCorrect);
     btnNext.addEventListener('click', advancePastQuestion);
     btnLbContinue.addEventListener('click', () => {
@@ -444,7 +510,15 @@
       .then((r) => r.json())
       .then((data) => {
         quiz = data.quiz;
-        renderQuestion();
+        if (quiz) {
+          pQuizTitle.textContent = quiz.title.toUpperCase();
+          pPrestartTitle.textContent = quiz.title.toUpperCase();
+        }
+        if (gameActive && !hasStartedUI && !showingLb && quiz) {
+          hasStartedUI = true;
+          pPrestartCard.classList.add('hidden');
+          renderQuestion();
+        }
       });
   </script>
 </body>
