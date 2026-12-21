@@ -17,6 +17,7 @@
         <span class="badge" id="participants-badge" aria-live="polite">👥 0</span>
         <span class="badge" id="answered-badge" aria-live="polite">✓ 0/0</span>
         <button type="button" class="nav-pill" id="btn-open-controls">⚙️ Controls</button>
+        <button type="button" class="nav-pill" id="btn-fullscreen" title="Toggle Fullscreen">⛶ Full</button>
         <button type="button" class="nav-pill" id="btn-open-qr-nav">📱 QR</button>
         <a class="nav-pill" href="/leaderboard" target="_blank" rel="noopener">Leaderboard</a>
       </nav>
@@ -201,6 +202,19 @@
     document.getElementById('btn-open-controls').addEventListener('click', () => controlsModal.classList.remove('hidden'));
     document.getElementById('btn-close-controls').addEventListener('click', () => controlsModal.classList.add('hidden'));
     controlsModal.addEventListener('click', (e) => { if (e.target === controlsModal) controlsModal.classList.add('hidden'); });
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+    document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', () => {
+      const btn = document.getElementById('btn-fullscreen');
+      if (btn) btn.textContent = document.fullscreenElement ? '🗗 Exit' : '⛶ Full';
+    });
 
     function clearAutoTimers() {
       if (autoTimeoutId) { clearTimeout(autoTimeoutId); autoTimeoutId = null; }
@@ -528,6 +542,9 @@
 
     document.getElementById('btn-start-live').addEventListener('click', async () => {
       if (!quiz) return;
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      }
       hasStartedUI = true;
       qIndex = 0;
       pPrestartCard.classList.add('hidden');

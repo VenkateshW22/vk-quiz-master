@@ -183,6 +183,7 @@
         updateDots();
 
         actionsInitial.classList.add('hidden');
+        document.getElementById('btn-join-custom')?.classList.add('hidden');
         actionsRolled.classList.remove('hidden');
 
         const remaining = MAX_TRIES - tries;
@@ -260,7 +261,10 @@
       const allowCustom = Boolean(state.allowCustomName);
       const reqPin = Boolean(state.requirePin);
       if (customWrap) customWrap.classList.toggle('hidden', !allowCustom);
-      if (btnJoinCustom) btnJoinCustom.classList.toggle('hidden', !allowCustom);
+      if (btnJoinCustom) {
+        const rolledVisible = !actionsRolled.classList.contains('hidden');
+        btnJoinCustom.classList.toggle('hidden', !allowCustom || rolledVisible);
+      }
       if (pinWrap) pinWrap.classList.toggle('hidden', !reqPin);
       if (allowCustom) {
         const label = document.getElementById('console-heading');

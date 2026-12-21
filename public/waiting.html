@@ -11,8 +11,8 @@
 <body>
   <div class="page-shell">
     <header class="topbar">
-      <a class="brand" href="/">🎮 QUIZ MASTER</a>
-      <nav class="nav-links" aria-label="Primary">
+      <a class="brand" href="/waiting">🎮 QUIZ MASTER</a>
+      <nav class="nav-links" id="waiting-nav" aria-label="Primary">
         <a class="nav-pill" href="/quiz">Play Now</a>
         <a class="nav-pill" href="/login">Host Login</a>
       </nav>
@@ -66,6 +66,11 @@
     const myId = sessionStorage.getItem('qm_player_id') || '';
     const myName = sessionStorage.getItem('qm_player_name') || 'GUEST PLAYER';
     const myAvatar = sessionStorage.getItem('qm_player_avatar') || '🎮';
+
+    if (myId) {
+      document.getElementById('waiting-nav')?.querySelectorAll('a.nav-pill').forEach((a) => a.classList.add('hidden'));
+      document.getElementById('btn-leave')?.classList.add('hidden');
+    }
 
     document.getElementById('my-name').textContent = myName;
     document.getElementById('my-avatar').textContent = myAvatar;

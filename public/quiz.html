@@ -11,10 +11,10 @@
 <body>
   <div class="page-shell">
     <header class="topbar">
-      <a class="brand" href="/">🎮 QUIZ MASTER</a>
+      <a class="brand" href="/" id="quiz-brand">🎮 QUIZ MASTER</a>
       <div class="nav-links">
         <span class="badge gold" id="timer-badge" aria-live="off">⏱️ <span id="timer-value">--</span>s</span>
-        <a class="nav-pill" href="/waiting">Lobby</a>
+        <a class="nav-pill" id="quiz-lobby-link" href="/waiting">Lobby</a>
       </div>
     </header>
 
@@ -67,6 +67,12 @@
     const POINTS_PER_CORRECT = 10;
     const OPTION_SYMBOLS = ['▲', '◆', '●', '■'];
     const isLiveMode = new URLSearchParams(window.location.search).get('mode') === 'live';
+    if (isLiveMode) {
+      document.getElementById('quiz-lobby-link')?.classList.add('hidden');
+      const qb = document.getElementById('quiz-brand');
+      if (qb) qb.setAttribute('href', '#');
+      qb?.addEventListener('click', (e) => e.preventDefault());
+    }
     let showOptionText = true;
     let showQuestionText = true;
     let hostControlled = isLiveMode;
@@ -300,7 +306,12 @@
 
       const total = quiz.questions.length;
       const btnRestart = document.getElementById('btn-restart');
-      if (btnRestart) btnRestart.classList.toggle('hidden', !allowReplay);
+      if (btnRestart) btnRestart.classList.toggle('hidden', !allowReplay || isLiveMode);
+      if (isLiveMode) {
+        resultsPanel.querySelectorAll('a.btn').forEach((a) => {
+          if (a.getAttribute('href') !== '/leaderboard') a.classList.add('hidden');
+        });
+      }
       finalScoreEl.textContent = `${score} PTS`;
       finalSummaryEl.textContent = correctCount > 0 || score > 0
         ? `Great job! You scored ${score} PTS across ${total} questions.`
