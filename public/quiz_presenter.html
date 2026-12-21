@@ -123,6 +123,7 @@
     let showingLb = false;
     let isFinalLb = false;
     let autoTimeoutId = null;
+    let awaitingQuestionSync = false;
 
     const timerBadge = document.getElementById('presenter-timer');
     const timerVal = document.getElementById('timer-val');
@@ -247,7 +248,7 @@
         fetch('/api/host/question', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ index: quiz.questions.length })
+          body: JSON.stringify({ index: quiz.questions.length, showingLeaderboard: true })
         }).catch(() => {});
       }
     }
@@ -321,6 +322,7 @@
       autoAdvancing = false;
       showingLb = false;
       revealed = false;
+      awaitingQuestionSync = true;
       autoAdvNote.textContent = '';
 
       pLbCard.classList.add('hidden');
@@ -347,11 +349,6 @@
         pOptionsGrid.appendChild(div);
       });
 
-      fetch('/api/host/status', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ showingLeaderboard: false })
-      }).catch(() => {});
       fetch('/api/host/question', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -427,7 +424,11 @@
         leaderboardMode = state.leaderboardMode;
       }
 
-      const allDone = Boolean(state.allAnswered);
+      if (awaitingQuestionSync && state.currentQuestionIndex === qIndex && answered === 0) {
+        awaitingQuestionSync = false;
+      }
+
+      const allDone = Boolean(state.allAnswered) && !awaitingQuestionSync;
       allAnsweredBanner.classList.toggle('hidden', !allDone || showingLb);
       answeredBadge.classList.toggle('green', allDone);
       btnNext.classList.toggle('btn-pink', allDone);

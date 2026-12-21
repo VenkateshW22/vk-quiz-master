@@ -518,6 +518,11 @@ const server = http.createServer(async (req, res) => {
       if (!session) return sendJson(res, 401, { error: 'Unauthorized' });
       const body = await readBody(req);
       activeGame.currentQuestionIndex = Math.max(0, Number(body.index) || 0);
+      if (typeof body.showingLeaderboard === 'boolean') {
+        activeGame.showingLeaderboard = body.showingLeaderboard;
+      } else {
+        activeGame.showingLeaderboard = false;
+      }
       activeGame.answeredPlayerIds.clear();
       broadcastLobby();
       return sendJson(res, 200, getLobbyState());
