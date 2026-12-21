@@ -353,6 +353,9 @@ const server = http.createServer(async (req, res) => {
     if (method === 'GET' && pathname === '/theme.js') {
       return serveFile(res, 'theme.js', 'application/javascript; charset=utf-8');
     }
+    if (method === 'GET' && pathname === '/excel-import.js') {
+      return serveFile(res, 'excel-import.js', 'application/javascript; charset=utf-8');
+    }
     if (method === 'GET' && (pathname === '/favicon.svg' || pathname === '/favicon.ico')) {
       return serveFile(res, 'favicon.svg', 'image/svg+xml; charset=utf-8');
     }

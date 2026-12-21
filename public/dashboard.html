@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/styles.css">
   <script src="/theme.js" defer></script>
+  <script src="/excel-import.js" defer></script>
 </head>
 <body>
   <div class="page-shell">
@@ -116,6 +117,16 @@
               <input class="form-input" id="quiz-time-input" type="number" min="5" max="120" value="30" required>
             </div>
           </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; background: var(--surface-alt); border: 1.5px dashed var(--border-subtle);">
+            <input type="file" id="d-excel-input" accept=".xlsx,.xls,.csv" class="hidden">
+            <button type="button" class="btn btn-cyan" id="btn-d-import-excel" style="padding: 8px 12px; min-height: auto;">📥 IMPORT EXCEL / CSV</button>
+            <button type="button" class="btn" id="btn-d-template" style="padding: 8px 12px; min-height: auto;">📄 TEMPLATE</button>
+            <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; color: var(--ink-muted); margin-left: auto; cursor: pointer;">
+              <input type="checkbox" id="d-import-replace"> Replace existing
+            </label>
+          </div>
+          <div id="d-import-status" class="alert-success hidden" role="status" style="font-size: 0.85rem;"></div>
 
           <div id="questions-container" class="form-stack" style="margin-top: 6px;"></div>
 
@@ -346,6 +357,48 @@
     });
 
     document.getElementById('btn-add-question').addEventListener('click', () => addQuestionCard());
+
+    const dExcelInput = document.getElementById('d-excel-input');
+    const dImportStatus = document.getElementById('d-import-status');
+    document.getElementById('btn-d-import-excel').addEventListener('click', () => dExcelInput.click());
+    document.getElementById('btn-d-template').addEventListener('click', () => window.QMExcelImport.downloadTemplate());
+    dExcelInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      dImportStatus.classList.add('hidden');
+      createErrorEl.classList.add('hidden');
+      try {
+        const { questions, skipped } = await window.QMExcelImport.parseQuestionFile(file);
+        if (questions.length === 0) {
+          throw new Error(skipped[0] || 'No valid questions found in file.');
+        }
+        const replace = document.getElementById('d-import-replace').checked;
+        if (replace) {
+          questionsContainer.innerHTML = '';
+        } else {
+          const cards = questionsContainer.querySelectorAll('.question-builder');
+          if (cards.length === 1 && !cards[0].querySelector('.q-text').value.trim()) {
+            questionsContainer.innerHTML = '';
+          }
+        }
+        questions.forEach((q) => {
+          addQuestionCard();
+          const card = questionsContainer.lastElementChild;
+          card.querySelector('.q-text').value = q.text;
+          const opts = card.querySelectorAll('.q-opt');
+          q.options.forEach((o, i) => { if (opts[i]) opts[i].value = o; });
+          card.querySelector('.q-correct').value = String(q.correctIndex);
+        });
+        dImportStatus.textContent = `Imported ${questions.length} question${questions.length === 1 ? '' : 's'} from ${file.name}.` +
+          (skipped.length ? ` Skipped ${skipped.length} row(s): ${skipped.slice(0, 2).join('; ')}` : '');
+        dImportStatus.classList.remove('hidden');
+      } catch (err) {
+        createErrorEl.textContent = err.message || 'Import failed.';
+        createErrorEl.classList.remove('hidden');
+      } finally {
+        e.target.value = '';
+      }
+    });
 
     document.getElementById('create-quiz-form').addEventListener('submit', async (e) => {
       e.preventDefault();
