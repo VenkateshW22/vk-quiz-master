@@ -149,18 +149,20 @@ const sseClients = new Set(); // res objects
 const activeGame = {
   isActive: false,
   quizId: 'general-knowledge',
-  allowLateJoin: true,
+  // Enabled by default:
   showCorrectAnswers: true,
-  allowSelfStart: false,
-  showOptionText: true,
-  showQuestionText: true,
-  showScoreToPlayers: true,
   hostControlled: true,
-  allowCustomName: false,
+  autoAdvance: true,
+  allowCustomName: true,
+  // Disabled by default:
+  allowLateJoin: false,
+  allowSelfStart: false,
+  showOptionText: false,
+  showQuestionText: false,
+  showScoreToPlayers: false,
+  allowReplay: false,
   joinPin: '',
   leaderboardMode: 'after_quiz', // 'after_quiz' | 'after_each' | 'off'
-  autoAdvance: false,
-  allowReplay: true,
   showingLeaderboard: false,
   startedAt: null,
   currentQuestionIndex: 0,

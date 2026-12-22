@@ -85,7 +85,7 @@
         </div>
         <div style="display: flex; gap: 16px; flex-wrap: wrap;">
           <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; cursor: pointer;">
-            <input type="checkbox" id="m-global"> Share globally
+            <input type="checkbox" id="m-global"> Allow others to see this quiz (Global Arena)
           </label>
           <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; cursor: pointer;">
             <input type="checkbox" id="m-draft"> Save as draft
@@ -419,7 +419,7 @@
           globalBtn.className = 'btn';
           globalBtn.style.padding = '8px 10px';
           globalBtn.style.minHeight = 'auto';
-          globalBtn.textContent = item.isGlobal ? 'UNSHARE' : 'SHARE';
+          globalBtn.textContent = item.isGlobal ? '🔒 MAKE PRIVATE' : '🌐 MAKE PUBLIC';
           globalBtn.addEventListener('click', async () => {
             await fetch(`/api/quizzes/${encodeURIComponent(item.id)}/toggle`, {
               method: 'POST',

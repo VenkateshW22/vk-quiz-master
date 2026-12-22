@@ -118,15 +118,15 @@
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px;">
-          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-late-join" checked> Allow Mid-Game Joins</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-late-join"> Allow Mid-Game Joins</label>
           <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-show-answers-p" checked> Show Correct Answers</label>
-          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-option-text-p" checked> Show Option Text</label>
-          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-question-text-p" checked> Show Question Text</label>
-          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-show-score-p" checked> Show Score to Players</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-option-text-p"> Show Option Text</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-question-text-p"> Show Question Text</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-show-score-p"> Show Score to Players</label>
           <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-host-controlled-p" checked> Host-Controlled Flow</label>
-          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-auto-advance-p"> Auto-Advance</label>
-          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-allow-replay-p" checked> Allow Replay</label>
-          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-custom-name-p"> Allow Custom Names</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-auto-advance-p" checked> Auto-Advance</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-allow-replay-p"> Allow Replay</label>
+          <label class="badge" style="cursor: pointer; justify-content: flex-start;"><input type="checkbox" id="toggle-custom-name-p" checked> Allow Custom Names</label>
         </div>
 
         <div class="btn-row" style="justify-content: space-between; margin-top: 8px; padding-top: 14px; border-top: 1.5px solid var(--border-subtle);">
@@ -164,7 +164,7 @@
     let revealed = false;
     let timeLeft = 30;
     let timerId = null;
-    let autoAdvance = false;
+    let autoAdvance = true;
     let leaderboardMode = 'after_quiz';
     let lastPlayers = [];
     let autoAdvancing = false;

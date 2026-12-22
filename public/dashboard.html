@@ -42,28 +42,28 @@
             <input type="checkbox" id="toggle-self-start"> Allow Players to Start on Their Own
           </label>
           <label class="badge" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-late-join-dash" checked> Allow Mid-Game Joins
+            <input type="checkbox" id="toggle-late-join-dash"> Allow Mid-Game Joins
           </label>
           <label class="badge" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-option-text-dash" checked> Show Option Text (Uncheck = Symbols Only)
+            <input type="checkbox" id="toggle-option-text-dash"> Show Option Text (Uncheck = Symbols Only)
           </label>
           <label class="badge" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-question-text-dash" checked> Show Question on Player Screens
+            <input type="checkbox" id="toggle-question-text-dash"> Show Question on Player Screens
           </label>
           <label class="badge" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-show-score-dash" checked> Show Score to Players
+            <input type="checkbox" id="toggle-show-score-dash"> Show Score to Players
           </label>
           <label class="badge" style="cursor: pointer;">
             <input type="checkbox" id="toggle-host-controlled-dash" checked> Host-Controlled Flow
           </label>
           <label class="badge" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-auto-advance-dash"> Auto-Advance (Timer / All Answered)
+            <input type="checkbox" id="toggle-auto-advance-dash" checked> Auto-Advance (Timer / All Answered)
           </label>
           <label class="badge" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-allow-replay-dash" checked> Allow Play Again (Attempts)
+            <input type="checkbox" id="toggle-allow-replay-dash"> Allow Play Again (Attempts)
           </label>
           <label class="badge" style="cursor: pointer;">
-            <input type="checkbox" id="toggle-custom-name-dash"> Allow Custom Names
+            <input type="checkbox" id="toggle-custom-name-dash" checked> Allow Custom Names
           </label>
           <label class="badge" style="gap: 8px;">
             Join PIN:
@@ -117,6 +117,9 @@
               <input class="form-input" id="quiz-time-input" type="number" min="5" max="120" value="30" required>
             </div>
           </div>
+          <label class="badge" style="cursor: pointer; align-self: flex-start;">
+            <input type="checkbox" id="quiz-global-input"> 🌐 Allow others to see this quiz (Global Arena)
+          </label>
 
           <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; background: var(--surface-alt); border: 1.5px dashed var(--border-subtle);">
             <input type="file" id="d-excel-input" accept=".xlsx,.xls,.csv" class="hidden">
@@ -406,6 +409,7 @@
       const title = document.getElementById('quiz-title-input').value.trim();
       const difficulty = document.getElementById('quiz-difficulty-input').value;
       const timePerQuestion = Number(document.getElementById('quiz-time-input').value) || 30;
+      const isGlobal = Boolean(document.getElementById('quiz-global-input')?.checked);
       const questions = Array.from(questionsContainer.querySelectorAll('.question-builder')).map((card) => ({
         text: card.querySelector('.q-text').value.trim(),
         options: Array.from(card.querySelectorAll('.q-opt')).map((i) => i.value.trim()),
@@ -415,7 +419,7 @@
       const res = await fetch('/api/quizzes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, difficulty, timePerQuestion, questions })
+        body: JSON.stringify({ title, difficulty, timePerQuestion, isGlobal, questions })
       });
       const data = await res.json();
       if (!res.ok) {

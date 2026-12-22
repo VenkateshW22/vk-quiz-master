@@ -74,11 +74,11 @@
       if (qb) qb.setAttribute('href', '#');
       qb?.addEventListener('click', (e) => e.preventDefault());
     }
-    let showOptionText = true;
-    let showQuestionText = true;
-    let showScoreToPlayers = true;
-    let hostControlled = isLiveMode;
-    let allowReplay = true;
+    let showOptionText = false;
+    let showQuestionText = false;
+    let showScoreToPlayers = false;
+    let hostControlled = true;
+    let allowReplay = false;
 
     const playerId = sessionStorage.getItem('qm_player_id') || '';
     const playerName = sessionStorage.getItem('qm_player_name') || 'GUEST';
