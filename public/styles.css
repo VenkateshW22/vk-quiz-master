@@ -837,10 +837,18 @@ body.light-theme .slot-box {
   transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
 }
 
-.option-btn:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  border-color: var(--border);
-  box-shadow: 4px 4px 0 var(--border);
+@media (hover: hover) {
+  .option-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    border-color: var(--border);
+    box-shadow: 4px 4px 0 var(--border);
+  }
+}
+
+.option-btn.opt-selected {
+  outline: 4px solid #ffffff;
+  outline-offset: 2px;
+  transform: scale(1.015);
 }
 
 .option-btn:disabled {

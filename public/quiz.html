@@ -216,7 +216,10 @@
         }
 
         if (data.showCorrectAnswers === false) {
-          buttons[selectedIdx]?.style && (buttons[selectedIdx].style.borderColor = 'var(--accent)');
+          buttons.forEach((btn, idx) => {
+            if (idx === selectedIdx) btn.classList.add('opt-selected');
+            else btn.classList.add('opt-dim');
+          });
           feedbackBanner.textContent = '✓ Answer recorded!';
           feedbackBanner.className = 'feedback-banner ok';
           if (typeof data.score === 'number') {
@@ -254,6 +257,9 @@
 
     function renderQuestion() {
       locked = false;
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
       const total = quiz.questions.length;
       const q = quiz.questions[currentIndex];
 
@@ -304,7 +310,10 @@
           btn.append(key, label);
         }
 
-        btn.addEventListener('click', () => selectAnswer(idx));
+        btn.addEventListener('click', () => {
+          btn.blur();
+          selectAnswer(idx);
+        });
         optionsGrid.appendChild(btn);
       });
 
