@@ -158,6 +158,10 @@
           <button type="button" class="btn btn-red" style="padding:5px 9px; min-height:auto; font-size:0.62rem;">Remove</button>
         </div>
         <input class="form-input mq-text" required placeholder="Enter the question">
+        <details>
+          <summary style="cursor: pointer; font-size: 0.78rem; font-weight: 800; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em;">➕ Code Snippet (optional)</summary>
+          <textarea class="form-textarea mq-code" rows="4" placeholder="Paste code snippet here (optional)..." style="margin-top: 8px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.88rem;"></textarea>
+        </details>
         <div class="builder-options">
           <input class="form-input mq-opt" required placeholder="Option A">
           <input class="form-input mq-opt" required placeholder="Option B">
@@ -173,6 +177,11 @@
       `;
       if (data) {
         box.querySelector('.mq-text').value = data.text || '';
+        const codeField = box.querySelector('.mq-code');
+        if (codeField && data.code) {
+          codeField.value = data.code;
+          codeField.closest('details')?.setAttribute('open', '');
+        }
         const opts = box.querySelectorAll('.mq-opt');
         (data.options || []).forEach((o, i) => { if (opts[i]) opts[i].value = o; });
         box.querySelector('.mq-correct').value = String(data.correctIndex ?? 0);
@@ -259,6 +268,7 @@
         isDraft: document.getElementById('m-draft').checked,
         questions: Array.from(mQuestions.querySelectorAll('.question-builder')).map((card) => ({
           text: card.querySelector('.mq-text').value.trim(),
+          code: card.querySelector('.mq-code')?.value || '',
           options: Array.from(card.querySelectorAll('.mq-opt')).map((i) => i.value.trim()),
           correctIndex: Number(card.querySelector('.mq-correct').value) || 0
         }))

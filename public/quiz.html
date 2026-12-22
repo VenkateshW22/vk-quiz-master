@@ -32,6 +32,13 @@
         <p class="subtitle" id="loading-state">Loading quiz questions...</p>
         <div id="question-content" class="hidden">
           <h2 class="question-text" id="question-text"></h2>
+          <div class="code-window hidden" id="code-window">
+            <div class="code-window-bar">
+              <span class="code-window-dots"><i></i><i></i><i></i></span>
+              <span>CODE</span>
+            </div>
+            <pre><code id="code-content"></code></pre>
+          </div>
           <div class="options-grid" id="options-grid"></div>
           <div class="feedback-banner hidden" id="feedback-banner" role="status"></div>
         </div>
@@ -252,11 +259,23 @@
 
       progressBadge.textContent = `Question: ${currentIndex + 1}/${total}`;
       difficultyBadge.textContent = `Difficulty: ${quiz.difficulty || 'MEDIUM'}`;
+      const codeWin = document.getElementById('code-window');
+      const codeEl = document.getElementById('code-content');
       if (isLiveMode && !showQuestionText) {
         questionText.classList.add('hidden');
+        codeWin?.classList.add('hidden');
       } else {
         questionText.classList.remove('hidden');
         questionText.textContent = q.text;
+        if (codeWin && codeEl) {
+          if (q.code && q.code.trim()) {
+            codeEl.textContent = q.code;
+            codeWin.classList.remove('hidden');
+          } else {
+            codeEl.textContent = '';
+            codeWin.classList.add('hidden');
+          }
+        }
       }
       feedbackBanner.className = 'feedback-banner hidden';
       optionsGrid.innerHTML = '';

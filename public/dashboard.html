@@ -191,6 +191,10 @@
           <label class="form-label">Question Text</label>
           <input class="form-input q-text" required placeholder="Enter the question">
         </div>
+        <details>
+          <summary style="cursor: pointer; font-size: 0.78rem; font-weight: 800; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em;">➕ Code Snippet (optional)</summary>
+          <textarea class="form-textarea q-code" rows="4" placeholder="Paste code snippet here (optional)..." style="margin-top: 8px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.88rem;"></textarea>
+        </details>
         <div class="builder-options">
           <input class="form-input q-opt" required placeholder="Option A">
           <input class="form-input q-opt" required placeholder="Option B">
@@ -392,6 +396,11 @@
           addQuestionCard();
           const card = questionsContainer.lastElementChild;
           card.querySelector('.q-text').value = q.text;
+          const codeField = card.querySelector('.q-code');
+          if (codeField && q.code) {
+            codeField.value = q.code;
+            codeField.closest('details')?.setAttribute('open', '');
+          }
           const opts = card.querySelectorAll('.q-opt');
           q.options.forEach((o, i) => { if (opts[i]) opts[i].value = o; });
           card.querySelector('.q-correct').value = String(q.correctIndex);
@@ -416,6 +425,7 @@
       const isGlobal = Boolean(document.getElementById('quiz-global-input')?.checked);
       const questions = Array.from(questionsContainer.querySelectorAll('.question-builder')).map((card) => ({
         text: card.querySelector('.q-text').value.trim(),
+        code: card.querySelector('.q-code')?.value || '',
         options: Array.from(card.querySelectorAll('.q-opt')).map((i) => i.value.trim()),
         correctIndex: Number(card.querySelector('.q-correct').value) || 0
       }));

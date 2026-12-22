@@ -123,6 +123,7 @@ function sanitizeQuizForPlayer(quiz) {
     owner: quiz.owner || 'system',
     questions: quiz.questions.map((q) => ({
       text: q.text,
+      code: q.code || '',
       options: q.options
     }))
   };
@@ -674,6 +675,7 @@ const server = http.createServer(async (req, res) => {
       const questions = rawQuestions
         .map((q) => ({
           text: String(q.text || '').trim(),
+          code: String(q.code || '').replace(/\r\n/g, '\n').trimEnd().slice(0, 4000),
           options: Array.isArray(q.options) ? q.options.map((o) => String(o || '').trim()).slice(0, 4) : [],
           correctIndex: Math.min(3, Math.max(0, Number(q.correctIndex) || 0))
         }))
@@ -721,6 +723,7 @@ const server = http.createServer(async (req, res) => {
       const questions = rawQuestions
         .map((q) => ({
           text: String(q.text || '').trim(),
+          code: String(q.code || '').replace(/\r\n/g, '\n').trimEnd().slice(0, 4000),
           options: Array.isArray(q.options) ? q.options.map((o) => String(o || '').trim()).slice(0, 4) : [],
           correctIndex: Math.min(3, Math.max(0, Number(q.correctIndex) || 0))
         }))

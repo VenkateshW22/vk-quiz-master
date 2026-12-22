@@ -54,6 +54,14 @@
 
         <h2 class="question-text" id="p-question-text">Loading question...</h2>
 
+        <div class="code-window hidden" id="p-code-window">
+          <div class="code-window-bar">
+            <span class="code-window-dots"><i></i><i></i><i></i></span>
+            <span>CODE</span>
+          </div>
+          <pre><code id="p-code-content"></code></pre>
+        </div>
+
         <div class="options-grid" id="p-options-grid"></div>
 
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 28px; padding-top: 18px; border-top: 1.5px solid var(--border-subtle);">
@@ -399,6 +407,17 @@
       pQuizTitle.textContent = quiz.title.toUpperCase();
       pProgress.textContent = `${qIndex + 1} / ${total}`;
       pQuestionText.textContent = q.text;
+      const pCodeWin = document.getElementById('p-code-window');
+      const pCodeEl = document.getElementById('p-code-content');
+      if (pCodeWin && pCodeEl) {
+        if (q.code && q.code.trim()) {
+          pCodeEl.textContent = q.code;
+          pCodeWin.classList.remove('hidden');
+        } else {
+          pCodeEl.textContent = '';
+          pCodeWin.classList.add('hidden');
+        }
+      }
       btnNext.textContent = qIndex + 1 < total ? 'NEXT →' : 'FINISH';
       pOptionsGrid.innerHTML = '';
 

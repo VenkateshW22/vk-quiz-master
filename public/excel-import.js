@@ -67,7 +67,7 @@
       header.some((h) => h.includes('question')) ||
       header.some((h) => h.includes('option a') || h === 'a');
 
-    let colQ = 0, colA = 1, colB = 2, colC = 3, colD = 4, colCorrect = 5;
+    let colQ = 0, colA = 1, colB = 2, colC = 3, colD = 4, colCorrect = 5, colCode = -1;
     let startRow = 0;
 
     if (hasHeader) {
@@ -82,6 +82,7 @@
       colC = findCol([(h) => h.includes('option c') || h === 'c' || h === 'opt c'], 3);
       colD = findCol([(h) => h.includes('option d') || h === 'd' || h === 'opt d'], 4);
       colCorrect = findCol([(h) => h.includes('correct') || h.includes('answer')], 5);
+      colCode = findCol([(h) => h.includes('code') || h.includes('snippet')], -1);
     }
 
     const questions = [];
@@ -112,7 +113,12 @@
         skipped.push(`Row ${rowNum}: invalid Correct value "${String(row[colCorrect] ?? '').trim()}" (use A/B/C/D, 1-4, or exact option text)`);
         continue;
       }
-      questions.push({ text, options, correctIndex });
+      questions.push({
+        text,
+        code: colCode !== -1 ? String(row[colCode] ?? '').replace(/\r\n/g, '\n').trimEnd() : '',
+        options,
+        correctIndex
+      });
     }
 
     return { questions, skipped };

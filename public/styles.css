@@ -1364,6 +1364,63 @@ body.light-theme .slot-box {
   }
 }
 
+/* Optional Code Snippet Window on Questions */
+.code-window {
+  margin: -10px 0 22px;
+  background: #0a0a0a;
+  color: #f4f4f5;
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--border);
+  overflow: hidden;
+  text-align: left;
+}
+
+.code-window-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: #1a1a1a;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.16);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #a1a1aa;
+}
+
+.code-window-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.code-window-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff2e4c;
+  display: inline-block;
+}
+
+.code-window-dots i:nth-child(2) { background: #f59e0b; }
+.code-window-dots i:nth-child(3) { background: #10b981; }
+
+.code-window pre {
+  margin: 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  font-size: clamp(0.88rem, 1.4vw, 1.05rem);
+  line-height: 1.55;
+  tab-size: 2;
+  white-space: pre;
+}
+
+.presenter-question-card .code-window pre {
+  font-size: clamp(1rem, 1.8vw, 1.35rem);
+  padding: 20px 24px;
+}
+
 .hidden {
   display: none !important;
 }
