@@ -341,11 +341,15 @@
     }
 
     btnToggleLive.addEventListener('click', async () => {
+      const starting = !state.isActive;
       await fetch('/api/host/status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isActive: !state.isActive })
+        body: JSON.stringify({ isActive: starting })
       });
+      if (starting) {
+        window.location.href = '/quiz_presenter';
+      }
     });
 
     document.getElementById('btn-reset-state').addEventListener('click', async () => {
